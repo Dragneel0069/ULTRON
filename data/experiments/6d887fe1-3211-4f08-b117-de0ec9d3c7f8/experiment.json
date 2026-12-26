@@ -1,0 +1,68 @@
+{
+  "experiment_id": "6d887fe1-3211-4f08-b117-de0ec9d3c7f8",
+  "name": "self_improve_ts_momentum_8a4e590b",
+  "strategy_id": "ts_momentum",
+  "objective_metric": "sharpe_or_scaled_pnl",
+  "status": "COMPLETED",
+  "total_trials": 2,
+  "completed_trials": 2,
+  "failed_trials": 0,
+  "best_trial": {
+    "trial_id": "714f2c86-2edb-4963-b570-dd723799c37a",
+    "experiment_id": "6d887fe1-3211-4f08-b117-de0ec9d3c7f8",
+    "trial_number": 0,
+    "params": {
+      "lookback": 4
+    },
+    "metrics": {
+      "net_pnl_acct": 688.06,
+      "trades": 1,
+      "sharpe": null,
+      "sharpe_or_scaled_pnl": 0.068806
+    },
+    "objective_value": 0.068806,
+    "status": "COMPLETED",
+    "failure_reason": "",
+    "created_at_utc": "2026-12-26T02:02:02.367750Z"
+  },
+  "trials": [
+    {
+      "trial_id": "714f2c86-2edb-4963-b570-dd723799c37a",
+      "experiment_id": "6d887fe1-3211-4f08-b117-de0ec9d3c7f8",
+      "trial_number": 0,
+      "params": {
+        "lookback": 4
+      },
+      "metrics": {
+        "net_pnl_acct": 688.06,
+        "trades": 1,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": 0.068806
+      },
+      "objective_value": 0.068806,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-26T02:02:02.367750Z"
+    },
+    {
+      "trial_id": "833a7851-46f4-412e-8e74-da8137f4580d",
+      "experiment_id": "6d887fe1-3211-4f08-b117-de0ec9d3c7f8",
+      "trial_number": 1,
+      "params": {
+        "lookback": 6
+      },
+      "metrics": {
+        "net_pnl_acct": 678.06,
+        "trades": 1,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": 0.067806
+      },
+      "objective_value": 0.067806,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-26T02:02:02.376241Z"
+    }
+  ],
+  "artifact_path": "data\\experiments\\6d887fe1-3211-4f08-b117-de0ec9d3c7f8\\experiment.json",
+  "mlflow_run_id": null
+}

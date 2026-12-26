@@ -1,0 +1,127 @@
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_USER: ultron_admin
+      POSTGRES_PASSWORD: ultron_admin_dev_only
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ultron_pgdata:/var/lib/postgresql/data
+      - ./postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ultron_admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+    environment:
+      ULTRON_ENV: production
+      ULTRON_MODE: PAPER
+      ULTRON_ENABLE_LIVE_AUTOMATIC: "false"
+      ULTRON_DISPLAY_TIMEZONE: Asia/Kolkata
+      CORE_DATABASE_URL: postgresql+psycopg2://core_role:ultron_core_dev_only@postgres:5432/ultron_core
+      LAB_DATABASE_URL: postgresql+psycopg2://lab_role:ultron_lab_dev_only@postgres:5432/ultron_lab
+      REDIS_URL: redis://redis:6379/0
+      ULTRON_CACHE_BACKEND: redis
+      ULTRON_LLM_PROVIDER: mock
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  core:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.core
+    environment:
+      ULTRON_ENV: production
+      ULTRON_MODE: PAPER
+      ULTRON_ENABLE_LIVE_AUTOMATIC: "false"
+      ULTRON_DISPLAY_TIMEZONE: Asia/Kolkata
+      CORE_DATABASE_URL: postgresql+psycopg2://core_role:ultron_core_dev_only@postgres:5432/ultron_core
+      REDIS_URL: redis://redis:6379/0
+      ULTRON_LLM_PROVIDER: mock
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  lab:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.lab
+    environment:
+      ULTRON_ENV: production
+      ULTRON_MODE: RESEARCH
+      ULTRON_ENABLE_LIVE_AUTOMATIC: "false"
+      LAB_DATABASE_URL: postgresql+psycopg2://lab_role:ultron_lab_dev_only@postgres:5432/ultron_lab
+      REDIS_URL: redis://redis:6379/0
+      ULTRON_LLM_PROVIDER: mock
+    # Lab service intentionally has ZERO live broker credentials
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  command-center:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        APP_DIR: apps/command-center
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+  research-dashboard:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        APP_DIR: apps/research-dashboard
+    ports:
+      - "5174:80"
+    depends_on:
+      - api
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ultron_grafana_dev_only
+    depends_on:
+      - prometheus
+
+volumes:
+  ultron_pgdata:

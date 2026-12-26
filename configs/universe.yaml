@@ -1,0 +1,339 @@
+# ULTRON Closed-Scope Universe: Exclusive Gold (XAUUSD) & Forex Majors/Crosses
+# Cryptocurrencies, equities, equity indices, XAG/XPT/XPD, oil, bonds, and options are strictly excluded.
+strict_closed_scope: true
+allowed_fiat_currencies:
+  - USD
+  - EUR
+  - GBP
+  - JPY
+  - CHF
+  - CAD
+  - AUD
+  - NZD
+  - SEK
+  - NOK
+  - DKK
+  - SGD
+  - HKD
+  - CNH
+  - ZAR
+  - MXN
+  - PLN
+  - CZK
+  - HUF
+  - INR
+allowed_precious_metals:
+  - XAU
+
+instruments:
+  - canonical_symbol: XAUUSD
+    base_currency: XAU
+    quote_currency: USD
+    asset_class: GOLD
+    pip_size: 0.10
+    tick_size: 0.01
+    tick_value_quote: 1.0
+    contract_size: 100.0
+    min_lot: 0.01
+    max_lot: 50.0
+    lot_step: 0.01
+    margin_rate: 0.05
+    default_spread_pips: 2.5
+    commission_per_lot: 3.5
+    swap_long_points: -18.5
+    swap_short_points: 6.2
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 23:00 - Fri 21:55 (daily break 22:00 - 23:00 UTC)"
+    broker_symbol_map:
+      paper: XAUUSD
+      simulated: XAUUSD
+      mt5: XAUUSD
+      oanda: XAU_USD
+
+  - canonical_symbol: EURUSD
+    base_currency: EUR
+    quote_currency: USD
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 0.8
+    commission_per_lot: 3.5
+    swap_long_points: -6.4
+    swap_short_points: 2.1
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: EURUSD
+      simulated: EURUSD
+      mt5: EURUSD
+      oanda: EUR_USD
+
+  - canonical_symbol: GBPUSD
+    base_currency: GBP
+    quote_currency: USD
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 1.1
+    commission_per_lot: 3.5
+    swap_long_points: -4.2
+    swap_short_points: 1.0
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: GBPUSD
+      simulated: GBPUSD
+      mt5: GBPUSD
+      oanda: GBP_USD
+
+  - canonical_symbol: USDJPY
+    base_currency: USD
+    quote_currency: JPY
+    asset_class: FOREX
+    pip_size: 0.01
+    tick_size: 0.001
+    tick_value_quote: 100.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 1.0
+    commission_per_lot: 3.5
+    swap_long_points: 8.4
+    swap_short_points: -14.2
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: USDJPY
+      simulated: USDJPY
+      mt5: USDJPY
+      oanda: USD_JPY
+
+  - canonical_symbol: USDCHF
+    base_currency: USD
+    quote_currency: CHF
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 1.2
+    commission_per_lot: 3.5
+    swap_long_points: 5.5
+    swap_short_points: -9.8
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: USDCHF
+      simulated: USDCHF
+      mt5: USDCHF
+      oanda: USD_CHF
+
+  - canonical_symbol: USDCAD
+    base_currency: USD
+    quote_currency: CAD
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 1.2
+    commission_per_lot: 3.5
+    swap_long_points: 2.0
+    swap_short_points: -5.4
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: USDCAD
+      simulated: USDCAD
+      mt5: USDCAD
+      oanda: USD_CAD
+
+  - canonical_symbol: AUDUSD
+    base_currency: AUD
+    quote_currency: USD
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.05
+    default_spread_pips: 1.1
+    commission_per_lot: 3.5
+    swap_long_points: -3.2
+    swap_short_points: 0.5
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: AUDUSD
+      simulated: AUDUSD
+      mt5: AUDUSD
+      oanda: AUD_USD
+
+  - canonical_symbol: NZDUSD
+    base_currency: NZD
+    quote_currency: USD
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.05
+    default_spread_pips: 1.4
+    commission_per_lot: 3.5
+    swap_long_points: -2.5
+    swap_short_points: 0.2
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: NZDUSD
+      simulated: NZDUSD
+      mt5: NZDUSD
+      oanda: NZD_USD
+
+  - canonical_symbol: EURJPY
+    base_currency: EUR
+    quote_currency: JPY
+    asset_class: FOREX
+    pip_size: 0.01
+    tick_size: 0.001
+    tick_value_quote: 100.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 1.5
+    commission_per_lot: 3.5
+    swap_long_points: 5.1
+    swap_short_points: -10.5
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: EURJPY
+      simulated: EURJPY
+      mt5: EURJPY
+      oanda: EUR_JPY
+
+  - canonical_symbol: GBPJPY
+    base_currency: GBP
+    quote_currency: JPY
+    asset_class: FOREX
+    pip_size: 0.01
+    tick_size: 0.001
+    tick_value_quote: 100.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.05
+    default_spread_pips: 2.0
+    commission_per_lot: 3.5
+    swap_long_points: 6.4
+    swap_short_points: -12.6
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: GBPJPY
+      simulated: GBPJPY
+      mt5: GBPJPY
+      oanda: GBP_JPY
+
+  - canonical_symbol: EURGBP
+    base_currency: EUR
+    quote_currency: GBP
+    asset_class: FOREX
+    pip_size: 0.0001
+    tick_size: 0.00001
+    tick_value_quote: 1.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.0333
+    default_spread_pips: 1.2
+    commission_per_lot: 3.5
+    swap_long_points: -4.8
+    swap_short_points: 1.4
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: EURGBP
+      simulated: EURGBP
+      mt5: EURGBP
+      oanda: EUR_GBP
+
+  - canonical_symbol: AUDJPY
+    base_currency: AUD
+    quote_currency: JPY
+    asset_class: FOREX
+    pip_size: 0.01
+    tick_size: 0.001
+    tick_value_quote: 100.0
+    contract_size: 100000.0
+    min_lot: 0.01
+    max_lot: 100.0
+    lot_step: 0.01
+    margin_rate: 0.05
+    default_spread_pips: 1.6
+    commission_per_lot: 3.5
+    swap_long_points: 4.5
+    swap_short_points: -9.0
+    swap_calc_mode: POINTS
+    rollover_time_utc: "22:00:00"
+    triple_swap_day: WEDNESDAY
+    trading_hours_utc: "Sun 22:00 - Fri 22:00 UTC"
+    broker_symbol_map:
+      paper: AUDJPY
+      simulated: AUDJPY
+      mt5: AUDJPY
+      oanda: AUD_JPY

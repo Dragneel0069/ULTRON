@@ -1,0 +1,71 @@
+{
+  "experiment_id": "218fe145-4c80-4ce1-a43e-fb3ecf36f4b0",
+  "name": "api_sweep",
+  "strategy_id": "ma_trend_following",
+  "objective_metric": "sharpe_or_scaled_pnl",
+  "status": "COMPLETED",
+  "total_trials": 2,
+  "completed_trials": 2,
+  "failed_trials": 0,
+  "best_trial": {
+    "trial_id": "30ae2c2d-0a11-4650-8dd0-3439c42f8e61",
+    "experiment_id": "218fe145-4c80-4ce1-a43e-fb3ecf36f4b0",
+    "trial_number": 0,
+    "params": {
+      "fast_period": 10,
+      "slow_period": 20
+    },
+    "metrics": {
+      "net_pnl_acct": 17.378,
+      "total_trades": 1,
+      "sharpe": null,
+      "sharpe_or_scaled_pnl": 0.001738
+    },
+    "objective_value": 0.001738,
+    "status": "COMPLETED",
+    "failure_reason": "",
+    "created_at_utc": "2026-12-26T03:05:50.775125Z"
+  },
+  "trials": [
+    {
+      "trial_id": "30ae2c2d-0a11-4650-8dd0-3439c42f8e61",
+      "experiment_id": "218fe145-4c80-4ce1-a43e-fb3ecf36f4b0",
+      "trial_number": 0,
+      "params": {
+        "fast_period": 10,
+        "slow_period": 20
+      },
+      "metrics": {
+        "net_pnl_acct": 17.378,
+        "total_trades": 1,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": 0.001738
+      },
+      "objective_value": 0.001738,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-26T03:05:50.775125Z"
+    },
+    {
+      "trial_id": "1f862c41-d4d1-4fc8-82b2-1dd7bfc846e3",
+      "experiment_id": "218fe145-4c80-4ce1-a43e-fb3ecf36f4b0",
+      "trial_number": 1,
+      "params": {
+        "fast_period": 10,
+        "slow_period": 50
+      },
+      "metrics": {
+        "net_pnl_acct": 17.378,
+        "total_trades": 1,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": 0.001738
+      },
+      "objective_value": 0.001738,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-26T03:05:51.115848Z"
+    }
+  ],
+  "artifact_path": "data\\experiments\\218fe145-4c80-4ce1-a43e-fb3ecf36f4b0\\experiment.json",
+  "mlflow_run_id": null
+}

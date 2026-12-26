@@ -1,0 +1,50 @@
+# ULTRON Conservative Paper-Only Risk Configuration
+# Deterministic, fail-closed, completely outside AI/LLM control.
+profile_name: paper_conservative
+live_execution_allowed: false
+
+trade_limits:
+  max_risk_per_trade_pct: 0.50
+  require_stop_loss: true
+  min_stop_ticks: 10
+  max_stop_distance_pct: 2.50
+  max_spread_pips:
+    FOREX: 4.0
+    GOLD: 8.0
+  max_spread_atr_ratio: 0.30
+  max_slippage_pips: 2.0
+  allow_duplicate_signal_fingerprint: false
+
+portfolio_limits:
+  max_aggregate_open_risk_pct: 2.00
+  daily_loss_limit_pct: 2.00
+  weekly_loss_limit_pct: 4.50
+  max_drawdown_halt_pct: 8.00
+  max_simultaneous_positions: 5
+  max_positions_per_symbol: 1
+  max_currency_exposure_pct: 1.50
+  max_correlated_cluster_risk_pct: 1.50
+  correlated_clusters:
+    USD_XAU_CLUSTER:
+      - USD
+      - XAU
+  max_leverage: 15.0
+  max_consecutive_losses: 4
+
+operational_limits:
+  max_quote_age_sec: 15
+  max_bar_age_sec: 120
+  require_broker_connected: true
+  abnormal_volatility_atr_mult: 3.5
+  enforce_calendar_blackout: true
+  calendar_blackout_pre_minutes: 30
+  calendar_blackout_post_minutes: 30
+  freeze_on_reconciliation_required: true
+
+prohibited_practices:
+  forbid_martingale: true
+  forbid_unlimited_averaging_down: true
+  forbid_unbounded_grids: true
+  forbid_post_loss_risk_escalation: true
+  forbid_stop_loss_removal: true
+  forbid_autonomous_risk_limit_modification: true

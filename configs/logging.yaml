@@ -1,0 +1,25 @@
+# ULTRON Structured Logging Configuration
+version: 1
+format: json
+level: INFO
+utc_timestamps: true
+redact_secrets: true
+redact_fields:
+  - api_key
+  - api_token
+  - password
+  - secret
+  - token
+  - authorization
+  - jwt
+  - private_key
+  - hmac_secret
+handlers:
+  console:
+    enabled: true
+    stream: stdout
+  file:
+    enabled: true
+    path: logs/ultron.log
+    max_bytes: 10485760
+    backup_count: 5

@@ -1,0 +1,9 @@
+event_id,currency,title,impact,period_label,release_time_utc,available_at_utc,revision_seq,actual,forecast,previous,revised_previous,source
+US_NFP_2026_11,USD,US Non-Farm Payrolls,HIGH,2026-10,2026-11-06T13:30:00+00:00,2026-11-06T13:30:00+00:00,0,185.0,180.0,172.0,,bls_calendar_fixture
+US_NFP_2026_11,USD,US Non-Farm Payrolls (Revised),HIGH,2026-10,2026-11-06T13:30:00+00:00,2026-12-04T13:30:00+00:00,1,178.0,180.0,172.0,175.0,bls_calendar_fixture
+US_CPI_2026_11,USD,US CPI YoY,HIGH,2026-10,2026-11-13T13:30:00+00:00,2026-11-13T13:30:00+00:00,0,2.7,2.6,2.6,,bls_calendar_fixture
+FOMC_RATE_2026_12,USD,FOMC Federal Funds Rate Decision,HIGH,2026-12,2026-12-16T19:00:00+00:00,2026-12-16T19:00:00+00:00,0,4.25,4.25,4.5,,fed_calendar_fixture
+ECB_RATE_2026_12,EUR,ECB Deposit Facility Rate,HIGH,2026-12,2026-12-17T13:15:00+00:00,2026-12-17T13:15:00+00:00,0,2.75,2.75,3.0,,ecb_calendar_fixture
+BOE_RATE_2026_12,GBP,BoE Official Bank Rate,HIGH,2026-12,2026-12-17T12:00:00+00:00,2026-12-17T12:00:00+00:00,0,4.5,4.5,4.75,,boe_calendar_fixture
+BOJ_RATE_2026_12,JPY,BoJ Policy Balance Rate,HIGH,2026-12,2026-12-18T03:00:00+00:00,2026-12-18T03:00:00+00:00,0,0.5,0.5,0.25,,boj_calendar_fixture
+RBA_RATE_2026_12,AUD,RBA Cash Rate Target,MEDIUM,2026-12,2026-12-08T03:30:00+00:00,2026-12-08T03:30:00+00:00,0,4.1,4.1,4.35,,rba_calendar_fixture

@@ -1,0 +1,11 @@
+ULTRON Lab Research Dashboard — Third-Party Software Notices & Attribution
+
+1. TradingView Lightweight Charts (lightweight-charts)
+   License: Apache License, Version 2.0
+   Copyright (c) TradingView, Inc.
+   https://www.tradingview.com/lightweight-charts/
+   Licensed under the Apache License, Version 2.0.
+
+2. Lucide Icons (lucide-react)
+   License: ISC License
+   Copyright (c) Lucide Contributors

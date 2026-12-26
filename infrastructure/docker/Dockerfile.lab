@@ -1,0 +1,23 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    ULTRON_MODE=RESEARCH \
+    ULTRON_ENABLE_LIVE_AUTOMATIC=false
+
+RUN groupadd --gid 10001 ultron && useradd --uid 10001 --gid ultron --create-home ultron
+
+WORKDIR /app
+COPY pyproject.toml alembic.ini ./
+COPY packages ./packages
+COPY apps/lab ./apps/lab
+COPY migrations ./migrations
+COPY configs ./configs
+COPY scripts ./scripts
+
+# Strictly isolated: zero live broker adapters or credentials mounted in Lab container
+RUN pip install --no-build-isolation -e . && mkdir -p /app/data /app/logs && chown -R ultron:ultron /app
+
+USER ultron
+CMD ["sh", "-c", "alembic -x db=lab upgrade head && python scripts/ultron_cli.py lab --task backtest --strategy ts_momentum --symbol XAUUSD"]

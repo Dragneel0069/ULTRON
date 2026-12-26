@@ -1,0 +1,48 @@
+# ULTRON Lab — Isolated Quantitative Research & Self-Improvement Config
+# Lab holds ZERO live broker credentials and ZERO live order authority.
+app: ultron_lab
+operating_mode: RESEARCH
+enable_live_automatic: false
+display_timezone: Asia/Kolkata
+account_currency: USD
+
+isolation:
+  forbid_live_broker_adapters: true
+  subprocess_timeout_seconds: 300
+  subprocess_max_memory_mb: 2048
+
+lakehouse:
+  fixtures_dir: data/fixtures
+  replay_dir: data/replay
+  registry_dir: data/registry
+  duckdb_path: data/ultron_lakehouse.duckdb
+
+backtest:
+  annualization_days: 252
+  intrabar_fill_policy: SL_FIRST
+  default_initial_capital_usd: 100000.0
+  default_slippage_pips: 0.2
+  min_trades_for_metrics: 10
+  min_trades_for_overfitting_stats: 20
+  cost_stress_multipliers: [1.0, 1.5, 2.0, 3.0]
+
+validation:
+  train_ratio: 0.60
+  validation_ratio: 0.20
+  holdout_ratio: 0.20
+  enforce_locked_holdout: true
+  walk_forward_splits: 4
+  purged_cv_folds: 5
+  embargo_bars: 24
+  monte_carlo_simulations: 500
+  block_bootstrap_block_size: 5
+
+self_improvement:
+  min_trades_for_diagnosis: 30
+  max_trials_per_cycle: 25
+  auto_rewrite_code: false
+  auto_promote_live: false
+  allow_risk_relaxation: false
+
+universe_config_path: configs/universe.yaml
+logging_config_path: configs/logging.yaml

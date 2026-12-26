@@ -1,0 +1,17 @@
+ULTRON Command Center — Third-Party Software Notices & Attribution
+
+1. TradingView Lightweight Charts (lightweight-charts)
+   License: Apache License, Version 2.0
+   Copyright (c) TradingView, Inc.
+   Notice: This application incorporates TradingView Lightweight Charts for financial charting.
+   https://www.tradingview.com/lightweight-charts/
+   Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+   except in compliance with the License. You may obtain a copy of the License at
+   http://www.apache.org/licenses/LICENSE-2.0
+
+2. Lucide Icons (lucide-react)
+   License: ISC License
+   Copyright (c) Lucide Contributors
+   Permission to use, copy, modify, and/or distribute this software for any purpose with or
+   without fee is hereby granted, provided that the above copyright notice and this permission
+   notice appear in all copies.

@@ -1,0 +1,49 @@
+# ULTRON Core — Deterministic Historical Replay Configuration
+app: ultron_core
+operating_mode: HISTORICAL_REPLAY
+enable_live_automatic: false
+display_timezone: Asia/Kolkata
+account_currency: USD
+
+broker:
+  adapter: simulated
+  initial_balance_usd: 100000.0
+  default_leverage: 30.0
+  require_reconciliation_on_startup: true
+  intrabar_fill_policy: SL_FIRST
+
+market_data:
+  primary_adapter: replay
+  replay_dir: data/replay
+  fallback_to_fixture_on_live_disconnect: false
+  step_timeframe: 1h
+  default_symbols:
+    - XAUUSD
+    - EURUSD
+    - GBPUSD
+    - USDJPY
+  default_timeframes:
+    - 15m
+    - 1h
+    - 4h
+    - 1d
+
+intelligence:
+  swing_radius: 2
+  equal_hl_tolerance_atr: 0.25
+  min_fvg_atr: 0.15
+  displacement_atr: 0.70
+  regime_min_dwell_bars: 3
+  regime_confirm_bars: 2
+  regime_switch_margin: 0.10
+
+ai:
+  provider: mock
+  deterministic_fallback: true
+  max_tokens_per_run: 8000
+  daily_budget_usd: 0.0
+  require_evidence_citations: true
+
+risk_config_path: configs/risk.paper.yaml
+universe_config_path: configs/universe.yaml
+logging_config_path: configs/logging.yaml

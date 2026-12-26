@@ -1,0 +1,90 @@
+{
+  "experiment_id": "85680cca-479c-4bb7-b044-e434fca88c6b",
+  "name": "lab_runner_sweep",
+  "strategy_id": "ma_trend_following",
+  "objective_metric": "sharpe_or_scaled_pnl",
+  "status": "COMPLETED",
+  "total_trials": 3,
+  "completed_trials": 3,
+  "failed_trials": 0,
+  "best_trial": {
+    "trial_id": "a973bb95-aae3-4793-9b46-3c9fb5c47729",
+    "experiment_id": "85680cca-479c-4bb7-b044-e434fca88c6b",
+    "trial_number": 0,
+    "params": {
+      "fast_period": 7,
+      "slow_period": 30
+    },
+    "metrics": {
+      "net_pnl_acct": -39.026768,
+      "total_trades": 3,
+      "sharpe": null,
+      "sharpe_or_scaled_pnl": -0.003903
+    },
+    "objective_value": -0.003903,
+    "status": "COMPLETED",
+    "failure_reason": "",
+    "created_at_utc": "2026-12-25T14:08:08.808641Z"
+  },
+  "trials": [
+    {
+      "trial_id": "a973bb95-aae3-4793-9b46-3c9fb5c47729",
+      "experiment_id": "85680cca-479c-4bb7-b044-e434fca88c6b",
+      "trial_number": 0,
+      "params": {
+        "fast_period": 7,
+        "slow_period": 30
+      },
+      "metrics": {
+        "net_pnl_acct": -39.026768,
+        "total_trades": 3,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": -0.003903
+      },
+      "objective_value": -0.003903,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-25T14:08:08.808641Z"
+    },
+    {
+      "trial_id": "82ad4de9-1b14-4993-80b3-91367f6968d9",
+      "experiment_id": "85680cca-479c-4bb7-b044-e434fca88c6b",
+      "trial_number": 1,
+      "params": {
+        "fast_period": 9,
+        "slow_period": 26
+      },
+      "metrics": {
+        "net_pnl_acct": -39.026768,
+        "total_trades": 3,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": -0.003903
+      },
+      "objective_value": -0.003903,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-25T14:08:13.147935Z"
+    },
+    {
+      "trial_id": "f37907fd-a8ba-46bf-b822-9f7c89dcf815",
+      "experiment_id": "85680cca-479c-4bb7-b044-e434fca88c6b",
+      "trial_number": 2,
+      "params": {
+        "fast_period": 5,
+        "slow_period": 21
+      },
+      "metrics": {
+        "net_pnl_acct": -39.026768,
+        "total_trades": 3,
+        "sharpe": null,
+        "sharpe_or_scaled_pnl": -0.003903
+      },
+      "objective_value": -0.003903,
+      "status": "COMPLETED",
+      "failure_reason": "",
+      "created_at_utc": "2026-12-25T14:08:17.453993Z"
+    }
+  ],
+  "artifact_path": "data\\experiments\\85680cca-479c-4bb7-b044-e434fca88c6b\\experiment.json",
+  "mlflow_run_id": null
+}

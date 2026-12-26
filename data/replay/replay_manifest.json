@@ -1,0 +1,66 @@
+{
+  "XAUUSD_15m": {
+    "symbol": "XAUUSD",
+    "timeframe": "15m",
+    "rows": 480,
+    "parquet_path": "data/replay/XAUUSD_15m.parquet",
+    "csv_path": "data/replay/XAUUSD_15m.csv",
+    "sha256": "71a89610e3d8a26f9cad57c17642a4a1690333cbdb8019cf66c945e448a9b76d"
+  },
+  "XAUUSD_1h": {
+    "symbol": "XAUUSD",
+    "timeframe": "1h",
+    "rows": 360,
+    "parquet_path": "data/replay/XAUUSD_1h.parquet",
+    "csv_path": "data/replay/XAUUSD_1h.csv",
+    "sha256": "49109a78bff58c76e6b4bd9e99ce9f0b74929c94a7c6425d05e6618bee294917"
+  },
+  "EURUSD_15m": {
+    "symbol": "EURUSD",
+    "timeframe": "15m",
+    "rows": 480,
+    "parquet_path": "data/replay/EURUSD_15m.parquet",
+    "csv_path": "data/replay/EURUSD_15m.csv",
+    "sha256": "78aeb0fc5cd584be07bbe2a5b4ca5e4debbb71926be9f2e8e992a5ed5ccf7952"
+  },
+  "EURUSD_1h": {
+    "symbol": "EURUSD",
+    "timeframe": "1h",
+    "rows": 360,
+    "parquet_path": "data/replay/EURUSD_1h.parquet",
+    "csv_path": "data/replay/EURUSD_1h.csv",
+    "sha256": "682e34405f3faacc9b7c1bf481d3b253c81491dd3764ad5772a87d8b4e2f5c12"
+  },
+  "GBPUSD_15m": {
+    "symbol": "GBPUSD",
+    "timeframe": "15m",
+    "rows": 480,
+    "parquet_path": "data/replay/GBPUSD_15m.parquet",
+    "csv_path": "data/replay/GBPUSD_15m.csv",
+    "sha256": "4716395940e93fc43b2503892e0fd182a238dbcb3a70e3ca8a507653f5073570"
+  },
+  "GBPUSD_1h": {
+    "symbol": "GBPUSD",
+    "timeframe": "1h",
+    "rows": 360,
+    "parquet_path": "data/replay/GBPUSD_1h.parquet",
+    "csv_path": "data/replay/GBPUSD_1h.csv",
+    "sha256": "f563f62df464915bfa0c8d2395dce535f1526c469b98cd034c1045602cac3817"
+  },
+  "USDJPY_15m": {
+    "symbol": "USDJPY",
+    "timeframe": "15m",
+    "rows": 480,
+    "parquet_path": "data/replay/USDJPY_15m.parquet",
+    "csv_path": "data/replay/USDJPY_15m.csv",
+    "sha256": "c13375165a55a8b724a74fdd97adad05ed3d20b8a5c277785de05110c051eddb"
+  },
+  "USDJPY_1h": {
+    "symbol": "USDJPY",
+    "timeframe": "1h",
+    "rows": 360,
+    "parquet_path": "data/replay/USDJPY_1h.parquet",
+    "csv_path": "data/replay/USDJPY_1h.csv",
+    "sha256": "6815b7f8dc390612ab73d99536ca51d13bd8b9ffff1609afa736769074180708"
+  }
+}
