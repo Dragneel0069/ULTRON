@@ -58,6 +58,11 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Install research dashboard dependencies for unified Command Center
+        if: matrix.app == 'apps/command-center'
+        working-directory: apps/research-dashboard
+        run: npm ci
+
       - name: Typecheck, test, and build ${{ matrix.app }}
         working-directory: ${{ matrix.app }}
         run: |

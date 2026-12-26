@@ -48,6 +48,14 @@ def _metadata_bytes(project: dict[str, Any]) -> bytes:
         lines.append(f"Requires-Python: {req_py}")
     for dep in project.get("dependencies", []):
         lines.append(f"Requires-Dist: {dep}")
+    for extra, dependencies in project.get("optional-dependencies", {}).items():
+        lines.append(f"Provides-Extra: {extra}")
+        for dependency in dependencies:
+            requirement, separator, marker = dependency.partition(";")
+            condition = f'extra == "{extra}"'
+            if separator:
+                condition = f"({marker.strip()}) and {condition}"
+            lines.append(f"Requires-Dist: {requirement.strip()}; {condition}")
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
