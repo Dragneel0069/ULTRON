@@ -40,16 +40,32 @@ export function getLabApiBaseUrl(): string {
   return configured ? configured.replace(/\/+$/, '') : '';
 }
 
+export function isLocalDesktop(): boolean {
+  return typeof document !== 'undefined' &&
+    document.querySelector('meta[name="ultron-local-desktop"]')?.getAttribute('content') === 'true';
+}
+
 export class UltronLabApiClient {
   private token: string | null = null;
   private onUnauthorized: (() => void) | null = null;
 
   setToken(token: string | null): void {
     this.token = token;
+    try {
+      if (token) window.sessionStorage.setItem('ultron_cc_token', token);
+      else window.sessionStorage.removeItem('ultron_cc_token');
+    } catch {
+      // Keep the in-memory session when storage is unavailable.
+    }
   }
 
   getToken(): string | null {
-    return this.token;
+    if (isLocalDesktop()) return null;
+    try {
+      return window.sessionStorage.getItem('ultron_cc_token');
+    } catch {
+      return this.token;
+    }
   }
 
   setUnauthorizedHandler(handler: (() => void) | null): void {
@@ -62,8 +78,9 @@ export class UltronLabApiClient {
     if (!headers.has('Content-Type') && init.body && typeof init.body === 'string') {
       headers.set('Content-Type', 'application/json');
     }
-    if (this.token) {
-      headers.set('Authorization', `Bearer ${this.token}`);
+    const token = this.getToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
 
     let res: Response;
@@ -453,8 +470,9 @@ export class UltronLabApiClient {
     if (title) qs.set('title', title);
     const url = `${getLabApiBaseUrl()}/api/v1/reports/export?${qs.toString()}`;
     const headers = new Headers();
-    if (this.token) {
-      headers.set('Authorization', `Bearer ${this.token}`);
+    const token = this.getToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
 
     let res: Response;

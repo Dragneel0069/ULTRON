@@ -235,11 +235,11 @@ function buildMockFetch(overrides: Record<string, () => Response | Promise<Respo
       return jsonResponse({
         symbol: 'XAUUSD',
         timeframe: '1h',
-        structure_bias: 'BULLISH',
+        bias: 'BULLISH',
         swings: [],
         structure_breaks: [],
         sr_zones: [],
-        fvgs: [],
+        fair_value_gaps: [],
         liquidity_sweeps: [],
       });
     }

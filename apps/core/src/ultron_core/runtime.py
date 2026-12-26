@@ -50,6 +50,7 @@ from ultron_common.schemas import (
     VolatilityState,
 )
 from ultron_common.time_utils import classify_market_session, ensure_utc, now_utc
+from ultron_core.history import risk_history
 from ultron_core.mode_machine import LivePreconditionSnapshot, OperatingModeStateMachine
 from ultron_execution import (
     BrokerAccountSnapshot,
@@ -104,6 +105,7 @@ from ultron_strategies import (
     StrategyPlugin,
     build_candidate_strategy_registry,
 )
+from ultron_strategies.manifest import StrategyManifest
 from ultron_universe import UniverseRegistry, default_universe
 
 _MAX_SEEN_FINGERPRINTS = 10_000
@@ -125,6 +127,7 @@ class CoreStepResult(UltronDTO):
     as_of_utc: datetime
     operating_mode: OperatingMode
     feed_state: DataFeedState
+    calendar_unavailable: list[str] = Field(default_factory=list)
     symbols_processed: list[str] = Field(default_factory=list)
     quality_reports: dict[str, DataQualityReport] = Field(default_factory=dict)
     regimes: dict[str, RegimeState] = Field(default_factory=dict)
@@ -412,16 +415,51 @@ class CoreRuntime:
             run_ai=run_ai,
         )
 
+    def _deployment(self, mode: OperatingMode) -> dict[str, StrategyManifest]:
+        if mode not in (OperatingMode.LIVE_AUTOMATIC, OperatingMode.SEMI_AUTOMATIC):
+            return {}
+        report = self.manifest_loader.load()
+        if report.integrity_errors:
+            return {}
+        selected: dict[str, StrategyManifest] = {}
+        for manifest in report.approved_manifests:
+            if mode == OperatingMode.LIVE_AUTOMATIC and (
+                not report.has_live_champion
+                or manifest.version_id != report.live_champion_version_id
+                or manifest.state.value != "LIVE_CHAMPION"
+            ):
+                continue
+            sid = manifest.strategy_id
+            plugin = self.candidate_strategies.get(sid)
+            if (
+                plugin is None
+                or sid in selected
+                or plugin.version != manifest.version
+                or not manifest.deployment_verified
+                or not manifest.approved_by
+                or not manifest.approved_at_utc
+                or not manifest.symbols
+                or not manifest.timeframes
+                or not manifest.verify_integrity()
+            ):
+                return {}
+            params = dict(manifest.params)
+            if (
+                params.pop("symbols", None) != manifest.symbols
+                or params.pop("timeframes", None) != manifest.timeframes
+            ):
+                return {}
+            if set(params) == {"params"}:
+                params = params["params"]
+            if not isinstance(params, dict) or params.keys() - plugin.default_params.keys():
+                return {}
+            if sid not in self.disabled_strategies:
+                selected[sid] = manifest.model_copy(update={"params": params})
+        return selected
+
     def _active_strategies_for_mode(self, mode: OperatingMode) -> list[StrategyPlugin]:
-        """Strictly block research-only candidates in LIVE_AUTOMATIC/SEMI_AUTOMATIC."""
         if mode in (OperatingMode.LIVE_AUTOMATIC, OperatingMode.SEMI_AUTOMATIC):
-            manifest_report = self.manifest_loader.load()
-            approved_ids = {m.strategy_id for m in manifest_report.approved_manifests}
-            return [
-                plug
-                for sid, plug in self.candidate_strategies.items()
-                if sid in approved_ids and sid not in self.disabled_strategies
-            ]
+            return [self.candidate_strategies[sid] for sid in self._deployment(mode)]
         if mode == OperatingMode.SHADOW:
             enabled = self.shadow_enabled_strategies or set(self.candidate_strategies.keys())
             return [
@@ -534,6 +572,8 @@ class CoreRuntime:
             regimes: dict[str, RegimeState] = {}
             structures: dict[str, dict[str, Any]] = {}
             indicators_map: dict[str, dict[str, Any]] = {}
+            unavailable: list[str] = []
+            volatility: dict[str, VolatilityState] = {}
             blackouts_by_symbol: dict[str, list[CalendarBlackoutWindow]] = {}
 
             for sym, closed_seq in closed_map.items():
@@ -546,6 +586,7 @@ class CoreRuntime:
                         post_minutes=self.risk_config.operational_limits.calendar_blackout_post_minutes,
                     )
                 except Exception:
+                    unavailable.append(sym)
                     blackouts = []
                 blackouts_by_symbol[sym] = blackouts
 
@@ -569,6 +610,8 @@ class CoreRuntime:
                     realized_vol_annualized=ind_snap.realized_vol_20 or 0.0,
                     is_abnormal_volatility=False,
                 )
+                if ind_snap.atr_14 and ind_snap.atr_14 > 0:
+                    volatility[sym] = vol_state
                 reg = self.regime_classifier.classify(
                     closed,
                     snapshot=snap_map[sym],
@@ -598,13 +641,22 @@ class CoreRuntime:
                     self.metrics.inc("ai_advisory_failures_total")
 
             # Strategy evaluation & SignalArbitrator
-            strategies = self._active_strategies_for_mode(mode)
+            deployment = self._deployment(mode)
+            strategies = (
+                [self.candidate_strategies[sid] for sid in deployment]
+                if mode in (OperatingMode.LIVE_AUTOMATIC, OperatingMode.SEMI_AUTOMATIC)
+                else self._active_strategies_for_mode(mode)
+            )
             raw_signals: list[Signal] = []
             for sym, closed_seq in closed_map.items():
                 closed = list(closed_seq)
                 spec = self.universe.get(sym)
                 for plug in strategies:
+                    manifest = deployment.get(plug.strategy_id)
+                    if manifest and (sym not in manifest.symbols or timeframe not in manifest.timeframes):
+                        continue
                     ctx = StrategyMarketContext(
+                        params=dict(manifest.params) if manifest else {},
                         symbol=sym,
                         timeframe=timeframe,
                         as_of_utc=cutoff,
@@ -619,6 +671,12 @@ class CoreRuntime:
                         instrument_tick_size=spec.tick_size,
                     )
                     sig = plug.evaluate(ctx)
+                    if manifest:
+                        if (sig.strategy_id != manifest.strategy_id or sig.strategy_version != manifest.version
+                                or sig.symbol != sym or sig.timeframe != timeframe):
+                            continue
+                        sig.metadata["deployment_version_id"] = manifest.version_id
+                        sig.metadata["config_sha256"] = manifest.config_sha256
                     raw_signals.append(sig)
                     self._persist_signal(sig)
 
@@ -652,6 +710,15 @@ class CoreRuntime:
                             SignalAction.SELL,
                         ):
                             continue
+                        if deployment:
+                            # Re-read on dispatch so rollback during analysis invalidates the signal.
+                            active = self._deployment(mode).get(sig.strategy_id)
+                            if (not active or active != deployment.get(sig.strategy_id)
+                                    or active.version_id != sig.metadata.get("deployment_version_id")
+                                    or self.mode_machine.current_mode != mode):
+                                continue
+                        if sig.symbol in unavailable or sig.symbol not in volatility:
+                            continue
                         if sig.stop_loss is None or sig.stop_loss <= 0:
                             continue
                         req = OrderRequest(
@@ -668,7 +735,10 @@ class CoreRuntime:
                         )
                         acct = self.broker.get_account()
                         open_pos = self.broker.get_positions()
+                        with self.storage.core_session() as session:
+                            history = risk_history(session, acct, cutoff)
                         portfolio = RiskPortfolioState(
+                            **history,
                             account_id=acct.account_id,
                             account_currency=acct.account_currency,
                             equity_acct=max(acct.equity, 1e-6),
@@ -684,6 +754,7 @@ class CoreRuntime:
                         res = self.execution_engine.submit_order(
                             req,
                             market_snapshot=snap_map.get(sig.symbol),
+                            volatility_state=volatility[sig.symbol],
                             portfolio=portfolio,
                             calendar_blackouts=blackouts_by_symbol.get(sig.symbol, ()),
                             fx_rates=fx_lookup,
@@ -701,6 +772,7 @@ class CoreRuntime:
                 as_of_utc=cutoff,
                 operating_mode=mode,
                 feed_state=feed_state,
+                calendar_unavailable=unavailable,
                 symbols_processed=sorted(closed_map.keys()),
                 quality_reports=quality_reports,
                 regimes=regimes,
@@ -719,54 +791,83 @@ class CoreRuntime:
         market_snapshot: MarketSnapshot | None = None,
         confirmation_token: str | None = None,
     ) -> ExecutionResult:
-        """Submit a manual or semi-auto order through the mandatory RiskEngine + ExecutionEngine."""
+        """Free-form orders are paper-only. Confirmed strategy signals use process_bars."""
         mode = self.mode_machine.current_mode
-        if mode == OperatingMode.SEMI_AUTOMATIC and (
-            not confirmation_token
-            or not self.mode_machine.consume_confirmation_token(
-                confirmation_token, purpose="SEMI_AUTOMATIC"
-            )
-        ):
+
+        def reject(reason: str) -> ExecutionResult:
             return ExecutionResult(
-                order=self._rejected_order_stub(request, "Missing or expired 30s confirmation token"),
+                order=self._rejected_order_stub(request, reason),
                 risk_decision=RiskDecision(
                     approved=False,
                     decision_id=str(uuid4()),
                     client_order_id=request.client_order_id,
                     symbol=request.symbol.upper(),
-                    veto_reasons=["SEMI_AUTOMATIC_CONFIRMATION_REQUIRED"],
+                    veto_reasons=[reason],
                     decided_at_utc=now_utc(),
                 ),
             )
 
+        # Free-form orders have no validated deployment context.
+        if mode != OperatingMode.PAPER or not isinstance(self.broker, PaperBroker):
+            return reject("MANUAL_ORDER_REQUIRES_PAPER_MODE")
+        cutoff = now_utc()
+        market_time = (self.replay_engine.cursor_utc if self.replay_engine else None) or cutoff
+        try:
+            windows = self.calendar_adapter.blackout_windows(
+                market_time,
+                currency=request.symbol,
+                pre_minutes=self.risk_config.operational_limits.calendar_blackout_pre_minutes,
+                post_minutes=self.risk_config.operational_limits.calendar_blackout_post_minutes,
+            )
+        except Exception:
+            return reject("CALENDAR_UNAVAILABLE")
+        bars = [
+            bar
+            for bar in self.load_bars(request.symbol, Timeframe.H1, limit=60)
+            if bar.is_closed and bar.close_time_utc <= market_time
+        ]
+        if len(bars) < 15:
+            return reject("VOLATILITY_UNAVAILABLE")
+        atr = compute_indicator_snapshot(bars).atr_14
+        if not atr or atr <= 0:
+            return reject("VOLATILITY_UNAVAILABLE")
         snap = market_snapshot
         if snap is None:
-            bars = self.load_bars(request.symbol, Timeframe.H1, limit=5)
-            if bars:
-                spec = self.universe.get(request.symbol)
-                last_b = bars[-1]
-                half_sp = (last_b.spread_pips * spec.pip_size) * 0.5
-                bid = spec.round_price(max(spec.tick_size, last_b.close - half_sp))
-                ask = spec.round_price(max(bid + spec.tick_size, last_b.close + half_sp))
-                snap = MarketSnapshot(
-                    symbol=spec.canonical_symbol,
-                    ts_utc=now_utc(),
-                    bid=bid,
-                    ask=ask,
-                    mid=last_b.close,
-                    spread_pips=last_b.spread_pips,
-                    last_bar_close_utc=last_b.close_time_utc,
-                    quote_age_seconds=0.0,
-                    bar_age_seconds=0.0,
-                    feed_state=DataFeedState.PAPER,
-                    session=classify_market_session(now_utc()),
-                )
-        if snap is not None and isinstance(self.broker, (PaperBroker, SimulatedBroker)):
+            spec = self.universe.get(request.symbol)
+            last_b = bars[-1]
+            half_sp = (last_b.spread_pips * spec.pip_size) * 0.5
+            bid = spec.round_price(max(spec.tick_size, last_b.close - half_sp))
+            ask = spec.round_price(max(bid + spec.tick_size, last_b.close + half_sp))
+            snap = MarketSnapshot(
+                symbol=spec.canonical_symbol,
+                ts_utc=now_utc(),
+                bid=bid,
+                ask=ask,
+                mid=last_b.close,
+                spread_pips=last_b.spread_pips,
+                last_bar_close_utc=last_b.close_time_utc,
+                quote_age_seconds=0.0,
+                bar_age_seconds=0.0,
+                feed_state=DataFeedState.PAPER,
+                session=classify_market_session(now_utc()),
+            )
+        if isinstance(self.broker, (PaperBroker, SimulatedBroker)):
             self.broker.update_quote(snap)
 
         acct = self.broker.get_account()
         open_pos = self.broker.get_positions()
+        vol = VolatilityState(
+            symbol=request.symbol,
+            timeframe=Timeframe.H1,
+            as_of_utc=cutoff,
+            atr=atr,
+            current_bar_range=bars[-1].high - bars[-1].low,
+            spread_atr_ratio=snap.spread_pips * self.universe.get(request.symbol).pip_size / atr,
+        )
+        with self.storage.core_session() as session:
+            history = risk_history(session, acct, cutoff)
         portfolio = RiskPortfolioState(
+            **history,
             account_id=acct.account_id,
             account_currency=acct.account_currency,
             equity_acct=max(acct.equity, 1e-6),
@@ -780,6 +881,8 @@ class CoreRuntime:
         res = self.execution_engine.submit_order(
             request,
             market_snapshot=snap,
+            volatility_state=vol,
+            calendar_blackouts=windows,
             portfolio=portfolio,
             broker_health=self.broker.health_check(),
         )

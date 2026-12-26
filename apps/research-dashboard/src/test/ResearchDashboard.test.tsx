@@ -156,7 +156,7 @@ function buildMockLabFetch(overrides: Record<string, () => Response | Promise<Re
       return jsonResponse({ ema_20: 2632.4, rsi_14: 58.2, atr_14: 6.4 });
     }
     if (url.includes('/api/v1/intelligence/structure')) {
-      return jsonResponse({ swings: [], structure_breaks: [], fvgs: [], liquidity_sweeps: [] });
+      return jsonResponse({ swings: [], structure_breaks: [], fair_value_gaps: [], liquidity_sweeps: [] });
     }
     if (url.includes('/api/v1/intelligence/regime')) {
       return jsonResponse({

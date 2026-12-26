@@ -17,7 +17,7 @@ const CORE_MODES: OperatingMode[] = [
 ];
 
 export const SettingsPage: React.FC = () => {
-  const { timezone, setTimezone, user, setUser, refreshHealth } = useAppContext();
+  const { timezone, setTimezone, user, localDesktop, setUser, refreshHealth } = useAppContext();
   const [settings, setSettings] = useState<SettingsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; isOffline: boolean; isAuthError: boolean } | null>(null);
@@ -137,7 +137,7 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h1 className="text-xl font-bold text-slate-100">Settings &amp; RBAC Governance</h1>
         <p className="text-xs text-slate-400">
-          RBAC session authentication, central operating-mode state machine, and display timezone controls
+          Access settings, operating mode, and display timezone controls
         </p>
       </div>
 
@@ -163,11 +163,13 @@ export const SettingsPage: React.FC = () => {
         {/* RBAC Authentication */}
         <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-200">RBAC Authentication</h2>
+            <h2 className="text-sm font-semibold text-slate-200">{localDesktop ? "Local Access" : "RBAC Authentication"}</h2>
             <Lock className="w-4 h-4 text-slate-400" />
           </div>
 
-          {user ? (
+          {localDesktop ? (
+            <p className="text-xs text-emerald-300">All local workspace features are available without sign-in.</p>
+          ) : user ? (
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded bg-[#0B0F17] border border-[#1F2937]">
                 Signed in as <strong className="text-slate-100">{user.username}</strong> · Role:{' '}

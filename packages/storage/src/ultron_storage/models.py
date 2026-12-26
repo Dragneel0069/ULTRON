@@ -543,6 +543,9 @@ class ShadowPositionORM(LabBase):
 class ShadowEvaluationORM(LabBase):
     __tablename__ = "shadow_evaluations"
 
+    # Reserved for independently reconciled forward observations. Simulations leave this null.
+    forward_config_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
     evaluation_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     version_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     champion_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

@@ -164,7 +164,7 @@ export const CandlestickChart: React.FC<CandlestickChartProps> = ({
           });
         }
 
-        for (const fvg of structure.fvgs.filter((f) => !f.mitigated).slice(0, 4)) {
+        for (const fvg of (structure.fair_value_gaps ?? []).filter((f) => !f.mitigated).slice(0, 4)) {
           candleSeries.createPriceLine({
             price: (fvg.high + fvg.low) / 2,
             color: 'rgba(59, 130, 246, 0.55)',

@@ -564,3 +564,21 @@ def test_lab_engine_experiments_self_improvement_registry_rollback_and_shadow(
     assert eval_dto.trades_count >= 1
     assert len(shadow.list_positions(ver.version_id)) >= 1
     assert len(shadow.list_evaluations(ver.version_id)) == 1
+
+def test_conversion_quotes_use_synced_open_and_reject_missing_bar():
+    instrument = _make_trend_bars(symbol="EURJPY", count=15, start_price=150, step=0.1)
+    quotes = _make_trend_bars(symbol="USDJPY", count=15, start_price=140, step=0.2)
+    observed = []
+
+    def observe(symbol, timeframe, history, context):
+        observed.append(context["fx_rates"]["USDJPY"])
+        return None
+
+    EventDrivenSimulator().run_single(
+        observe, instrument, "EURJPY", Timeframe.H1, conversion_bars={"USDJPY": quotes}
+    )
+    assert observed == [bar.open for bar in quotes]
+    with pytest.raises(ValueError, match="Missing synchronized conversion"):
+        EventDrivenSimulator().run_single(
+            observe, instrument, "EURJPY", Timeframe.H1, conversion_bars={"USDJPY": quotes[1:]}
+        )

@@ -56,8 +56,8 @@ export const RESEARCH_NAV = [
   { to: '/reports', label: '21. Research Reports', icon: FileBarChart },
 ] as const;
 
-export const LabLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { timezone, setTimezone, user, setUser, authModalOpen, setAuthModalOpen } = useLabContext();
+export const LabLayout: React.FC<{ children: React.ReactNode; integrated?: boolean }> = ({ children, integrated = false }) => {
+  const { timezone, setTimezone, localDesktop, user, setUser, authModalOpen, setAuthModalOpen } = useLabContext();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -112,12 +112,17 @@ export const LabLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       </div>
 
       <nav aria-label="ULTRON Lab Navigation" className="flex-1 overflow-y-auto px-2 py-2.5 space-y-0.5">
+        {integrated && (
+          <NavLink to="/" className="flex items-center gap-2 px-2.5 py-2 mb-2 rounded-md text-xs font-semibold text-blue-300 bg-blue-500/10 hover:bg-blue-500/20">
+            <ShieldCheck className="w-4 h-4" /> Command Center
+          </NavLink>
+        )}
         {RESEARCH_NAV.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
               key={item.to}
-              to={item.to}
+              to={integrated ? "/lab" + (item.to === "/" ? "" : item.to) : item.to}
               end={item.to === '/'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
@@ -142,7 +147,9 @@ export const LabLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         </div>
         <div className="flex justify-between">
           <span>Session</span>
-          {user ? (
+          {localDesktop ? (
+            <span className="font-mono text-emerald-300">LOCAL ACCESS</span>
+          ) : user ? (
             <span className="font-mono text-emerald-300">
               {user.username} ({user.role})
             </span>
@@ -202,7 +209,9 @@ export const LabLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
 
           <div className="flex items-center gap-3">
-            {user ? (
+            {localDesktop ? (
+              <span className="text-xs font-mono text-emerald-300">Local desktop</span>
+            ) : user ? (
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
@@ -242,7 +251,7 @@ export const LabLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         </header>
 
-        {!user && (
+        {!localDesktop && !user && (
           <div
             data-testid="lab-auth-banner"
             className="bg-amber-950/35 border-b border-amber-500/30 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200"
@@ -268,7 +277,7 @@ export const LabLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         <main className="flex-1 p-4 md:p-6 max-w-[1600px] w-full mx-auto">{children}</main>
       </div>
 
-      {authModalOpen && (
+      {!localDesktop && authModalOpen && (
         <div
           data-testid="lab-signin-modal"
           role="dialog"

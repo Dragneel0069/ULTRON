@@ -189,6 +189,19 @@ def test_api_auth_rbac_and_all_rest_endpoints(
         assert client.get("/api/v1/risk/exposure", headers=viewer_h).status_code == 200
         assert client.get("/api/v1/risk/drawdown", headers=viewer_h).status_code == 200
 
+        # One replay candle cannot establish ATR. Verify rejection before warming up.
+        cold = client.post(
+            "/api/v1/orders",
+            json={"client_order_id": "cold", "symbol": "EURUSD", "side": "BUY",
+                  "requested_lots": 0.05, "stop_loss": 1.0},
+            headers=operator_h,
+        )
+        assert cold.json()["risk_decision"]["veto_reasons"] == ["VOLATILITY_UNAVAILABLE"]
+        assert client.post(
+            "/api/v1/market/replay/control",
+            json={"action": "seek", "target_utc": "2026-12-18T20:00:00Z"},
+            headers=operator_h,
+        ).status_code == 200
         eur_bars_resp = client.get("/api/v1/market/bars?symbol=EURUSD&limit=1", headers=viewer_h)
         assert eur_bars_resp.status_code == 200
         eur_close = float(eur_bars_resp.json()["bars"][-1]["close"])
@@ -504,6 +517,11 @@ def test_api_websockets_rate_limiter_and_error_redaction(
                 ack = ws.receive_json()
                 assert ack["type"] == f"{ch}.ack"
                 assert ack["seq"] > hello["seq"]
+
+        # Browser clients authenticate without placing the secret in the URL.
+        with client.websocket_connect("/ws/system", subprotocols=["ultron-auth", token]) as ws:
+            assert ws.accepted_subprotocol == "ultron-auth"
+            assert ws.receive_json()["type"] == "system.connected"
 
         # Secret redaction on HTTPException
         @client.app.get("/_test_secret_err")  # type: ignore[union-attr]

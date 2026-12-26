@@ -19,6 +19,8 @@ def _run_step(name: str, cmd: list[str], *, cwd: Path | None = None) -> dict[str
         cwd=str(cwd or REPO_ROOT),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     return {
@@ -81,7 +83,10 @@ def run_verification() -> int:
         if res["status"] == "FAILED":
             failed = True
 
-    npm_exe = shutil.which("npm")
+    if os.name == "nt":
+        npm_exe = shutil.which("npm.cmd") or shutil.which("npm")
+    else:
+        npm_exe = shutil.which("npm")
     for app_name in ("command-center", "research-dashboard"):
         app_dir = REPO_ROOT / "apps" / app_name
         if not (app_dir / "package.json").is_file():

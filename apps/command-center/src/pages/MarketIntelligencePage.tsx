@@ -16,7 +16,6 @@ import { formatTimestamp } from '../utils/timezone';
 export const MarketIntelligencePage: React.FC = () => {
   const {
     timezone,
-    feedState,
     selectedSymbol,
     setSelectedSymbol,
     selectedTimeframe,
@@ -58,7 +57,7 @@ export const MarketIntelligencePage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-slate-100">Market Intelligence</h1>
           <p className="text-xs text-slate-400">
-            Causal TA indicators, mathematical market structure, FX/Gold intel, and 10-regime probabilities
+            Workspace data · Causal TA indicators, market structure, FX/Gold intel, and 10-regime probabilities
           </p>
         </div>
 
@@ -118,7 +117,7 @@ export const MarketIntelligencePage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-slate-200">10-Regime Probability Distribution</h2>
-                <FeedStateBadge state={feedState} />
+                <FeedStateBadge state={intel.feed_state} />
               </div>
               {intel.regime && (
                 <div className="flex items-center gap-2 text-xs font-mono">
@@ -215,7 +214,7 @@ export const MarketIntelligencePage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
                   <div className="p-2 rounded bg-[#0B0F17] border border-[#1F2937]">
                     <span className="text-slate-400 block">Bias</span>
-                    <strong className="text-slate-100">{intel.market_structure.structure_bias}</strong>
+                    <strong className="text-slate-100">{intel.market_structure.bias}</strong>
                   </div>
                   <div className="p-2 rounded bg-[#0B0F17] border border-[#1F2937]">
                     <span className="text-slate-400 block">Swings</span>
@@ -228,7 +227,7 @@ export const MarketIntelligencePage: React.FC = () => {
                   <div className="p-2 rounded bg-[#0B0F17] border border-[#1F2937]">
                     <span className="text-slate-400 block">Active FVGs</span>
                     <strong className="text-slate-100">
-                      {intel.market_structure.fvgs.filter((f) => !f.mitigated).length}
+                      {(intel.market_structure.fair_value_gaps ?? []).filter((f) => !f.mitigated).length}
                     </strong>
                   </div>
                 </div>

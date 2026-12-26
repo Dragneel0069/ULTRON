@@ -213,14 +213,39 @@ export interface LiquiditySweep {
   reclaimed: boolean;
 }
 
+export interface Mt5MarketWatch {
+  connected: boolean;
+  source: 'MT5_DEMO';
+  symbols: string[];
+  excluded: string[];
+  checked_at_utc: string;
+}
+
+export interface Mt5ChartQuote {
+  bid: number;
+  ask: number;
+  ts_utc: string;
+  age_seconds: number;
+}
+
+export interface Mt5ChartResponse {
+  symbol: string;
+  timeframe: Timeframe;
+  feed_state: DataFeedState;
+  source: 'MT5_DEMO';
+  bars: Bar[];
+  quote: Mt5ChartQuote | null;
+  market_structure: MarketStructureSnapshot | null;
+}
+
 export interface MarketStructureSnapshot {
   symbol: string;
   timeframe: Timeframe;
-  structure_bias: string;
+  bias: string;
   swings: SwingPoint[];
   structure_breaks: StructureBreak[];
   sr_zones: SRZone[];
-  fvgs: FairValueGap[];
+  fair_value_gaps: FairValueGap[];
   liquidity_sweeps: LiquiditySweep[];
   session_levels?: Array<{
     session: MarketSession;

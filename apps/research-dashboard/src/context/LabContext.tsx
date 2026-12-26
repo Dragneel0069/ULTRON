@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { labApi } from '../api/labClient';
+import { labApi, isLocalDesktop } from '../api/labClient';
 import type { AuthUser, Timeframe } from '../types/lab';
 import type { DisplayTimezone } from '../utils/timezone';
 
@@ -11,6 +11,7 @@ interface LabContextValue {
   selectedTimeframe: Timeframe;
   setSelectedTimeframe: (tf: Timeframe) => void;
   user: AuthUser | null;
+  localDesktop: boolean;
   setUser: (user: AuthUser | null, token?: string | null) => void;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
@@ -18,8 +19,8 @@ interface LabContextValue {
 
 const LabContext = createContext<LabContextValue | undefined>(undefined);
 
-const LAB_TZ_KEY = 'ultron_lab_timezone';
-const LAB_TOKEN_KEY = 'ultron_lab_token';
+const LAB_TZ_KEY = 'ultron_cc_timezone';
+const LAB_TOKEN_KEY = 'ultron_cc_token';
 
 export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [timezone, setTimezoneState] = useState<DisplayTimezone>(() => {
@@ -29,7 +30,10 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [selectedSymbol, setSelectedSymbol] = useState<string>('XAUUSD');
   const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>('1h');
-  const [user, setUserState] = useState<AuthUser | null>(null);
+  const localDesktop = isLocalDesktop();
+  const [user, setUserState] = useState<AuthUser | null>(() =>
+    localDesktop ? { user_id: 'usr-admin', username: 'local-desktop', role: 'ADMIN' } : null
+  );
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
 
   const setTimezone = useCallback((tz: DisplayTimezone) => {
@@ -70,20 +74,20 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     try {
       const existing = window.sessionStorage?.getItem(LAB_TOKEN_KEY);
-      if (existing) {
-        labApi.setToken(existing);
-        labApi
-          .getMe()
-          .then((u) => setUserState(u))
-          .catch(() => {
+      labApi.setToken(localDesktop ? null : existing);
+      labApi
+        .getMe()
+        .then((u) => setUserState(u))
+        .catch(() => {
+          if (existing) {
             labApi.setToken(null);
             window.sessionStorage?.removeItem(LAB_TOKEN_KEY);
-          });
-      }
+          }
+        });
     } catch {
       // ignore
     }
-  }, []);
+  }, [localDesktop]);
 
   return (
     <LabContext.Provider
@@ -95,6 +99,7 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedTimeframe,
         setSelectedTimeframe,
         user,
+        localDesktop,
         setUser,
         authModalOpen,
         setAuthModalOpen,

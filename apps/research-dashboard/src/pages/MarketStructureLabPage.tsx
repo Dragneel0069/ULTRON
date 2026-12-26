@@ -42,7 +42,7 @@ export const MarketStructureLabPage: React.FC = () => {
 
   const swings = Array.isArray(snapshot?.swings) ? snapshot.swings : [];
   const breaks = Array.isArray(snapshot?.structure_breaks) ? snapshot.structure_breaks : [];
-  const fvgs = Array.isArray(snapshot?.fvgs) ? snapshot.fvgs : [];
+  const fvgs = Array.isArray(snapshot?.fair_value_gaps) ? snapshot.fair_value_gaps : [];
   const sweeps = Array.isArray(snapshot?.liquidity_sweeps) ? snapshot.liquidity_sweeps : [];
 
   return (

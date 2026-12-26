@@ -55,6 +55,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     feedState,
     killSwitchActive,
     user,
+    localDesktop,
     setUser,
     authModalOpen,
     setAuthModalOpen,
@@ -116,6 +117,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </div>
 
       <nav aria-label="Command Center Navigation" className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+        <NavLink to="/lab" className="flex items-center gap-2.5 px-3 py-2 mb-2 rounded-md text-xs font-semibold text-violet-300 bg-violet-500/10 hover:bg-violet-500/20">
+          <Cpu className="w-4 h-4" /> Quantitative Research Lab
+        </NavLink>
         {COMMAND_CENTER_NAV.map((item) => {
           const Icon = item.icon;
           return (
@@ -148,7 +152,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
         <div className="flex items-center justify-between gap-2">
           <span>Session</span>
-          {user ? (
+          {localDesktop ? (
+            <span className="font-mono text-emerald-300">LOCAL ACCESS</span>
+          ) : user ? (
             <span className="font-mono text-emerald-300 truncate">
               {user.username} ({user.role})
             </span>
@@ -222,7 +228,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
 
           <div className="flex items-center gap-3">
-            {user ? (
+            {localDesktop ? (
+              <span className="text-xs font-mono text-emerald-300">Local desktop</span>
+            ) : user ? (
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
@@ -265,7 +273,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </header>
 
-        {!user && (
+        {!localDesktop && !user && (
           <div
             data-testid="auth-banner"
             className="bg-amber-950/35 border-b border-amber-500/30 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200"
@@ -292,7 +300,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </div>
 
       {/* Sign-In Modal */}
-      {authModalOpen && (
+      {!localDesktop && authModalOpen && (
         <div
           data-testid="signin-modal"
           role="dialog"

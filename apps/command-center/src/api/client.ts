@@ -18,6 +18,8 @@ import type {
   LLMGatewayStatus,
   ManualOrderPayload,
   MarketStructureSnapshot,
+  Mt5ChartResponse,
+  Mt5MarketWatch,
   OperatingMode,
   OrderRecord,
   OrderStatus,
@@ -58,16 +60,32 @@ export function getApiBaseUrl(): string {
   return configured.replace(/\/+$/, '');
 }
 
+export function isLocalDesktop(): boolean {
+  return typeof document !== 'undefined' &&
+    document.querySelector('meta[name="ultron-local-desktop"]')?.getAttribute('content') === 'true';
+}
+
 export class UltronApiClient {
   private token: string | null = null;
   private onUnauthorized: (() => void) | null = null;
 
   setToken(token: string | null): void {
     this.token = token;
+    try {
+      if (token) window.sessionStorage.setItem('ultron_cc_token', token);
+      else window.sessionStorage.removeItem('ultron_cc_token');
+    } catch {
+      // Keep the in-memory session when storage is unavailable.
+    }
   }
 
   getToken(): string | null {
-    return this.token;
+    if (isLocalDesktop()) return null;
+    try {
+      return window.sessionStorage.getItem('ultron_cc_token');
+    } catch {
+      return this.token;
+    }
   }
 
   setUnauthorizedHandler(handler: (() => void) | null): void {
@@ -80,8 +98,9 @@ export class UltronApiClient {
     if (!headers.has('Content-Type') && init.body && typeof init.body === 'string') {
       headers.set('Content-Type', 'application/json');
     }
-    if (this.token) {
-      headers.set('Authorization', `Bearer ${this.token}`);
+    const token = this.getToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
 
     let res: Response;
@@ -180,6 +199,15 @@ export class UltronApiClient {
     if (startUtc) qs.set('start_utc', startUtc);
     if (endUtc) qs.set('end_utc', endUtc);
     return this.request(`/api/v1/market/bars?${qs.toString()}`);
+  }
+
+  getMt5MarketWatch(): Promise<Mt5MarketWatch> {
+    return this.request('/api/v1/desktop/mt5/market-watch');
+  }
+
+  getMt5Chart(symbol: string, timeframe: Timeframe): Promise<Mt5ChartResponse> {
+    const qs = new URLSearchParams({ symbol, timeframe, count: '300' });
+    return this.request(`/api/v1/desktop/mt5/chart?${qs.toString()}`);
   }
 
   stepReplay(
@@ -483,8 +511,9 @@ export class UltronApiClient {
   async exportJournal(format: 'csv' | 'json'): Promise<Blob> {
     const url = `${getApiBaseUrl()}/api/v1/journal/export?format=${format}`;
     const headers = new Headers();
-    if (this.token) {
-      headers.set('Authorization', `Bearer ${this.token}`);
+    const token = this.getToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
     const res = await fetch(url, { headers, credentials: 'include' });
     if (!res.ok) {

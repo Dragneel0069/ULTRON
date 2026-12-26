@@ -43,7 +43,8 @@ class UltronSettings(BaseSettings):
     )
     jwt_ttl_minutes: int = Field(default=480, alias="ULTRON_JWT_TTL_MINUTES", ge=5, le=10080)
     cors_origins: str = Field(
-        default="http://localhost:5173,http://localhost:5174", alias="ULTRON_CORS_ORIGINS"
+        default="http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174",
+        alias="ULTRON_CORS_ORIGINS",
     )
 
     llm_provider: str = Field(default="mock", alias="ULTRON_LLM_PROVIDER")

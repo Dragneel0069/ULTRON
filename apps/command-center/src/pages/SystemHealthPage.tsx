@@ -4,13 +4,14 @@ import { ApiError, apiClient } from '../api/client';
 import { useAppContext } from '../context/AppContext';
 import { ErrorState, LoadingState } from '../components/StateViews';
 import { AdapterStatusBadge, FeedStateBadge, OperatingModeBadge } from '../components/StatusBadges';
-import type { ReadinessResponse, SystemHealthResponse } from '../types/ultron';
+import type { Mt5MarketWatch, ReadinessResponse, SystemHealthResponse } from '../types/ultron';
 import { formatTimestamp } from '../utils/timezone';
 
 export const SystemHealthPage: React.FC = () => {
-  const { timezone, feedState, refreshHealth } = useAppContext();
+  const { timezone, feedState, refreshHealth, localDesktop } = useAppContext();
   const [health, setHealth] = useState<SystemHealthResponse | null>(null);
   const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
+  const [marketWatch, setMarketWatch] = useState<Mt5MarketWatch | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; isOffline: boolean; isAuthError: boolean } | null>(null);
 
@@ -18,12 +19,14 @@ export const SystemHealthPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [res, readyRes] = await Promise.all([
+      const [res, readyRes, watch] = await Promise.all([
         apiClient.getHealth(),
         apiClient.getReadiness().catch(() => null),
+        localDesktop ? apiClient.getMt5MarketWatch().catch(() => null) : Promise.resolve(null),
       ]);
       setHealth(res);
       setReadiness(readyRes);
+      setMarketWatch(watch);
       await refreshHealth();
     } catch (err) {
       const apiErr = err instanceof ApiError ? err : null;
@@ -35,7 +38,7 @@ export const SystemHealthPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [refreshHealth]);
+  }, [refreshHealth, localDesktop]);
 
   useEffect(() => {
     void loadHealth();
@@ -112,6 +115,17 @@ export const SystemHealthPage: React.FC = () => {
               Market Data &amp; External Adapters
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {localDesktop && (
+                <div className="p-3 rounded bg-[#0B0F17] border border-[#1F2937] flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-mono font-semibold text-slate-100">MT5 demo chart connection</div>
+                    <div className="text-[11px] text-slate-400">
+                      {marketWatch ? `${marketWatch.symbols.length} visible supported instruments · Read-only charts` : 'Terminal unavailable'}
+                    </div>
+                  </div>
+                  <AdapterStatusBadge status={marketWatch ? 'ONLINE' : 'OFFLINE'} />
+                </div>
+              )}
               {(health.data_adapters ?? []).map((adapter) => (
                 <div
                   key={adapter.adapter_id}

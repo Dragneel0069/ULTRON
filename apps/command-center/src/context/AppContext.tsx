@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiClient } from '../api/client';
+import { apiClient, isLocalDesktop } from '../api/client';
 import { UltronWsSubscriber } from '../api/ws';
 import type {
   AuthUser,
@@ -24,6 +24,7 @@ interface AppContextValue {
   killSwitchActive: boolean;
   setKillSwitchActive: (active: boolean) => void;
   user: AuthUser | null;
+  localDesktop: boolean;
   setUser: (user: AuthUser | null, token?: string | null) => void;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
@@ -56,7 +57,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [health, setHealth] = useState<SystemHealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [killSwitchActive, setKillSwitchActive] = useState<boolean>(false);
-  const [user, setUserState] = useState<AuthUser | null>(null);
+  const localDesktop = isLocalDesktop();
+  const [user, setUserState] = useState<AuthUser | null>(() =>
+    localDesktop ? { user_id: 'usr-admin', username: 'local-desktop', role: 'ADMIN' } : null
+  );
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [wsConnected, setWsConnected] = useState<boolean>(false);
 
@@ -112,22 +116,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     try {
       const existingToken = window.sessionStorage?.getItem(TOKEN_STORAGE_KEY);
-      if (existingToken) {
-        apiClient.setToken(existingToken);
-        apiClient
-          .getMe()
-          .then((u) => setUserState(u))
-          .catch(() => {
+      apiClient.setToken(localDesktop ? null : existingToken);
+      apiClient
+        .getMe()
+        .then((u) => setUserState(u))
+        .catch(() => {
+          if (existingToken) {
             apiClient.setToken(null);
             window.sessionStorage?.removeItem(TOKEN_STORAGE_KEY);
-          });
-      }
+          }
+        });
     } catch {
       // ignore
     }
 
     void refreshHealth();
-  }, [refreshHealth]);
+  }, [refreshHealth, localDesktop]);
 
   useEffect(() => {
     const token = apiClient.getToken();
@@ -175,6 +179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         killSwitchActive,
         setKillSwitchActive,
         user,
+        localDesktop,
         setUser,
         authModalOpen,
         setAuthModalOpen,
@@ -194,3 +199,4 @@ export function useAppContext(): AppContextValue {
   }
   return ctx;
 }
+

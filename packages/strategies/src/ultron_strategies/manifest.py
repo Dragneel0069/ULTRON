@@ -24,6 +24,8 @@ class StrategyManifest(BaseModel):
     timeframes: list[Timeframe] = Field(default_factory=list)
     params: dict[str, Any] = Field(default_factory=dict)
     config_sha256: str
+    deployment_verified: bool = Field(default=False, strict=True)
+    deployment_digest: str | None = None
     approved_by: str | None = None
     approved_at_utc: datetime | None = None
     notes: str = ""
@@ -42,7 +44,13 @@ class StrategyManifest(BaseModel):
         ).encode("utf-8")
         return hashlib.sha256(canonical).hexdigest()
 
+    def compute_deployment_digest(self) -> str:
+        payload = self.model_dump(mode="json", exclude={"deployment_digest"})
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
     def verify_integrity(self) -> bool:
+        if self.deployment_verified and self.compute_deployment_digest() != self.deployment_digest:
+            return False
         return self.compute_config_sha256() == self.config_sha256
 
 

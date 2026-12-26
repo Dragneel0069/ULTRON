@@ -5,15 +5,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
+from sqlalchemy.orm import Session
+
 from ultron_common.enums import RegistryState, Timeframe, UserRole
 from ultron_common.errors import AuthorizationError, StateTransitionError
 from ultron_common.time_utils import now_utc
-from ultron_lab_engine.models import ApprovalAuditRecord, StrategyVersionRecord
+from ultron_lab_engine.models import (
+    ApprovalAuditRecord,
+    StrategyVersionRecord,
+    ValidationGateConfig,
+)
 from ultron_observability.audit import AuditLogger
 from ultron_security.rbac import can_transition_registry
 from ultron_storage.db import StorageEngines
@@ -117,6 +124,69 @@ def _to_version_record(row: StrategyVersionORM) -> StrategyVersionRecord:
         validation_metrics=dict(row.validation_metrics or {}),
         rollback_parent_version_id=row.rollback_parent_version_id,
         created_at_utc=row.created_at_utc,
+    )
+
+
+def deployment_evidence(session: Session, row: StrategyVersionORM) -> bool:
+    """Require scoped, non-fixture validation and the latest shadow recommendation."""
+    cfg = row.config_json or {}
+    source = row.dataset_provenance or {}
+    metrics = row.validation_metrics or {}
+    if not (
+        cfg.get("symbols")
+        and cfg.get("timeframes")
+        and source.get("dataset_id")
+        and source.get("source") == "historical"
+        and source.get("dataset_sha256")
+    ):
+        return False
+    digest = source["dataset_sha256"]
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(c not in "0123456789abcdef" for c in digest)
+    ):
+        return False
+    if str(source["dataset_id"]).lower().startswith("fixture"):
+        return False
+    gates = ValidationGateConfig()
+
+    def number(value: Any) -> bool:
+        return type(value) in (float, int) and math.isfinite(value)
+
+    for key in ("wf_positive_ratio", "wf_oos_net_pnl", "wf_oos_sharpe", "holdout_net_pnl"):
+        if not number(metrics.get(key)):
+            return False
+    for name in ("pbo", "dsr"):
+        metric = metrics.get(name)
+        if (
+            not isinstance(metric, dict)
+            or metric.get("status") != "OK"
+            or not number(metric.get("value"))
+        ):
+            return False
+    if not (
+        gates.min_wf_positive_fold_ratio <= metrics["wf_positive_ratio"] <= 1
+        and metrics["wf_oos_net_pnl"] > 0
+        and metrics["wf_oos_sharpe"] >= gates.min_oos_sharpe
+        and metrics["holdout_net_pnl"] > 0
+        and not metrics.get("holdout_error")
+        and metrics.get("cost_stress_survives_2x") is True
+        and 0 <= metrics["pbo"]["value"] <= gates.max_pbo
+        and gates.min_dsr <= metrics["dsr"]["value"] <= 1
+    ):
+        return False
+    latest = (
+        session.query(ShadowEvaluationORM)
+        .filter(ShadowEvaluationORM.version_id == row.version_id)
+        .order_by(ShadowEvaluationORM.evaluated_at_utc.desc())
+        .first()
+    )
+    return bool(
+        latest
+        and latest.forward_config_sha256 == row.config_sha256
+        and latest.trades_count > 0
+        and latest.recommendation == "READY_FOR_APPROVAL"
     )
 
 
@@ -379,6 +449,11 @@ class StrategyRegistry:
                 merged_prov.update(dict(dataset_provenance))
                 row.dataset_provenance = merged_prov
 
+            # Legacy unscoped research records may be archived but cannot execute.
+            if target_state in (RegistryState.APPROVED, RegistryState.LIVE_CHAMPION) and (
+                "symbols" in row.config_json or "timeframes" in row.config_json
+            ) and not deployment_evidence(session, row):
+                raise StateTransitionError("Deployment requires passing historical and shadow evidence")
             row.state = target_state.value
             session.add(
                 StrategyApprovalORM(
@@ -598,6 +673,7 @@ class StrategyRegistry:
                     timeframes=timeframes,
                     params=cfg,
                     config_sha256="",
+                    deployment_verified=deployment_evidence(session, r),
                     approved_by=approval_row.actor if approval_row is not None else None,
                     approved_at_utc=(
                         approval_row.decided_at_utc if approval_row is not None else r.created_at_utc
@@ -607,6 +683,8 @@ class StrategyRegistry:
                 manifest = manifest.model_copy(
                     update={"config_sha256": manifest.compute_config_sha256()}
                 )
+                if manifest.deployment_verified:
+                    manifest.deployment_digest = manifest.compute_deployment_digest()
                 manifests_out.append(manifest.model_dump(mode="json"))
 
             payload = {

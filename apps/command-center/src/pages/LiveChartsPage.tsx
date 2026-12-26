@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Layers, Play, RefreshCw } from 'lucide-react';
 import { ApiError, apiClient } from '../api/client';
 import { useAppContext } from '../context/AppContext';
@@ -11,9 +11,12 @@ import {
   type Bar,
   type DataFeedState,
   type MarketStructureSnapshot,
+  type Mt5ChartQuote,
+  type Mt5MarketWatch,
   type Timeframe,
 } from '../types/ultron';
 import { formatPrice } from '../utils/format';
+import { formatTimestamp } from '../utils/timezone';
 
 export const LiveChartsPage: React.FC = () => {
   const {
@@ -23,6 +26,7 @@ export const LiveChartsPage: React.FC = () => {
     selectedTimeframe,
     setSelectedTimeframe,
     operatingMode,
+    localDesktop,
   } = useAppContext();
 
   const [bars, setBars] = useState<Bar[]>([]);
@@ -32,20 +36,61 @@ export const LiveChartsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ message: string; isOffline: boolean; isAuthError: boolean } | null>(null);
   const [stepping, setStepping] = useState(false);
+  const [source, setSource] = useState<'MT5_DEMO' | 'WORKSPACE'>(
+    localDesktop && operatingMode !== 'HISTORICAL_REPLAY' ? 'MT5_DEMO' : 'WORKSPACE'
+  );
+  const [watch, setWatch] = useState<Mt5MarketWatch | null>(null);
+  const [quote, setQuote] = useState<Mt5ChartQuote | null>(null);
+  const requestId = useRef(0);
+  const useMt5 = source === 'MT5_DEMO';
+  const symbols = useMt5 ? watch?.symbols ?? [] : CLOSED_UNIVERSE_SYMBOLS;
 
-  const loadChart = useCallback(async () => {
-    setLoading(true);
+  const loadChart = useCallback(async (showLoading = true) => {
+    const id = ++requestId.current;
+    if (showLoading) setLoading(true);
     setError(null);
     try {
-      const [barsRes, intelRes] = await Promise.all([
-        apiClient.getBars(selectedSymbol, selectedTimeframe, 300),
-        apiClient.getIntelligence(selectedSymbol, selectedTimeframe).catch(() => null),
-      ]);
-      setBars(barsRes.bars ?? []);
-      setFeedState(barsRes.feed_state ?? 'OFFLINE');
-      setStructure(intelRes?.market_structure ?? null);
+      if (useMt5) {
+        const currentWatch = await apiClient.getMt5MarketWatch();
+        if (id !== requestId.current) return;
+        setWatch(currentWatch);
+        const symbol = currentWatch.symbols.includes(selectedSymbol)
+          ? selectedSymbol
+          : currentWatch.symbols[0];
+        if (!symbol) {
+          setBars([]);
+          setStructure(null);
+          setQuote(null);
+          setFeedState('OFFLINE');
+          return;
+        }
+        if (symbol !== selectedSymbol) {
+          setSelectedSymbol(symbol);
+          return;
+        }
+        const result = await apiClient.getMt5Chart(symbol, selectedTimeframe);
+        if (id !== requestId.current) return;
+        setBars((previous) => JSON.stringify(previous) === JSON.stringify(result.bars) ? previous : result.bars);
+        setFeedState(result.feed_state);
+        setStructure((previous) => JSON.stringify(previous) === JSON.stringify(result.market_structure) ? previous : result.market_structure);
+        setQuote(result.quote);
+      } else {
+        const [barsRes, intelRes] = await Promise.all([
+          apiClient.getBars(selectedSymbol, selectedTimeframe, 300),
+          apiClient.getIntelligence(selectedSymbol, selectedTimeframe).catch(() => null),
+        ]);
+        if (id !== requestId.current) return;
+        setBars(barsRes.bars ?? []);
+        setFeedState(barsRes.feed_state ?? 'OFFLINE');
+        setStructure(intelRes?.market_structure ?? null);
+        setQuote(null);
+      }
     } catch (err) {
+      if (id !== requestId.current) return;
       const apiErr = err instanceof ApiError ? err : null;
+      setBars([]);
+      setStructure(null);
+      setQuote(null);
       setFeedState('OFFLINE');
       setError({
         message: err instanceof Error ? err.message : 'Unable to fetch market bars',
@@ -53,13 +98,18 @@ export const LiveChartsPage: React.FC = () => {
         isAuthError: apiErr?.isAuthError ?? false,
       });
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [selectedSymbol, selectedTimeframe]);
+  }, [selectedSymbol, selectedTimeframe, setSelectedSymbol, useMt5]);
 
   useEffect(() => {
     void loadChart();
-  }, [loadChart]);
+    const timer = useMt5 ? window.setInterval(() => void loadChart(false), 15000) : undefined;
+    return () => {
+      requestId.current += 1;
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [loadChart, useMt5]);
 
   const handleReplayStep = async () => {
     setStepping(true);
@@ -86,6 +136,17 @@ export const LiveChartsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {localDesktop && (
+            <select
+              aria-label="Chart data source"
+              value={source}
+              onChange={(e) => setSource(e.target.value as 'MT5_DEMO' | 'WORKSPACE')}
+              className="bg-[#111827] border border-[#1F2937] rounded px-2.5 py-1.5 text-xs"
+            >
+              <option value="MT5_DEMO">MT5 demo</option>
+              <option value="WORKSPACE">Workspace / replay</option>
+            </select>
+          )}
           <select
             aria-label="Select symbol"
             data-testid="chart-symbol-select"
@@ -93,7 +154,7 @@ export const LiveChartsPage: React.FC = () => {
             onChange={(e) => setSelectedSymbol(e.target.value)}
             className="bg-[#111827] border border-[#1F2937] rounded px-2.5 py-1.5 text-xs font-mono text-slate-100"
           >
-            {CLOSED_UNIVERSE_SYMBOLS.map((sym) => (
+            {symbols.map((sym) => (
               <option key={sym} value={sym}>
                 {sym}
               </option>
@@ -127,7 +188,7 @@ export const LiveChartsPage: React.FC = () => {
             Structure Overlays
           </button>
 
-          {operatingMode === 'HISTORICAL_REPLAY' && (
+          {!useMt5 && operatingMode === 'HISTORICAL_REPLAY' && (
             <button
               type="button"
               onClick={() => void handleReplayStep()}
@@ -149,6 +210,28 @@ export const LiveChartsPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {useMt5 && (
+        <div className="rounded-lg bg-[#111827] border border-[#1F2937] px-4 py-3 text-xs text-slate-300 space-y-1">
+          <p className="font-semibold text-slate-100">
+            {watch && !error ? 'MT5 demo · Market Watch synced' : 'MT5 demo · connection pending / unavailable'}
+          </p>
+          <p>Closed broker candles, refreshed every 15 seconds. Trading remains in the configured Core mode.</p>
+          {watch && !error && (
+            <p>{watch.symbols.length} supported instruments · Updated {formatTimestamp(watch.checked_at_utc, timezone)}</p>
+          )}
+          {watch && watch.excluded.length > 0 && (
+            <p className="text-amber-300">Outside ULTRON's Forex &amp; Gold universe: {watch.excluded.join(', ')}</p>
+          )}
+          {quote && (
+            <p className="font-mono">
+              Last MT5 tick · Bid {formatPrice(quote.bid, selectedSymbol)} · Ask {formatPrice(quote.ask, selectedSymbol)}
+              {' · '}{formatTimestamp(quote.ts_utc, timezone)}
+              {quote.age_seconds > 60 ? ' · Stale / last available quote' : ''}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-4 px-4 py-2.5 rounded-lg bg-[#111827] border border-[#1F2937] text-xs font-mono tabular-nums">
         <FeedStateBadge state={feedState} />

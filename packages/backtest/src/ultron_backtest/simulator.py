@@ -109,6 +109,7 @@ class EventDrivenSimulator:
         *,
         assumptions: BacktestAssumptions | None = None,
         fx_rates: FxRateLookup | Mapping[str, float] | None = None,
+        conversion_bars: Mapping[str, Sequence[Bar]] | None = None,
         extra_timeframe_bars: Mapping[tuple[str, Timeframe], Sequence[Bar]] | None = None,
         default_lots: float = 0.10,
         risk_per_trade_pct: float | None = None,
@@ -128,6 +129,7 @@ class EventDrivenSimulator:
             timeframe=timeframe,
             assumptions=assumptions,
             fx_rates=fx_rates,
+            conversion_bars=conversion_bars,
             extra_timeframe_bars=extra_timeframe_bars,
             default_lots=default_lots,
             risk_per_trade_pct=risk_per_trade_pct,
@@ -149,6 +151,7 @@ class EventDrivenSimulator:
         *,
         assumptions: BacktestAssumptions | None = None,
         fx_rates: FxRateLookup | Mapping[str, float] | None = None,
+        conversion_bars: Mapping[str, Sequence[Bar]] | None = None,
         extra_timeframe_bars: Mapping[tuple[str, Timeframe], Sequence[Bar]] | None = None,
         default_lots: float = 0.10,
         risk_per_trade_pct: float | None = None,
@@ -186,6 +189,19 @@ class EventDrivenSimulator:
                 bar_list = list(seq)
                 self._validate_bar_series(bar_list, spec.canonical_symbol)
                 validated_mtf[(spec.canonical_symbol, tf)] = bar_list
+
+        # Conversion-only quotes never enter the strategy's instrument universe.
+        # Use the synchronized opening price, available at the start of each
+        # execution bar. Missing quotes block the simulation.
+        conversion_opens: dict[str, dict[datetime, float]] = {}
+        for raw_sym, series in (conversion_bars or {}).items():
+            conversion_symbol = self._universe.get(raw_sym).canonical_symbol
+            self._validate_bar_series(list(series), conversion_symbol)
+            if any(b.timeframe != timeframe for b in series):
+                raise ValueError("Conversion quotes must match simulation timeframe")
+            conversion_opens[conversion_symbol] = {
+                b.open_time_utc: float(b.open) for b in series
+            }
 
         # Build chronological timeline of (close_time_utc, symbol, bar_idx)
         events: list[tuple[datetime, str, int]] = []
@@ -225,6 +241,10 @@ class EventDrivenSimulator:
             spec = specs[canon]
             latest_bars[canon] = bar
             live_fx_rates[canon] = float(bar.close)
+            for conversion_symbol, opens in conversion_opens.items():
+                if bar.open_time_utc not in opens:
+                    raise ValueError(f"Missing synchronized conversion quote for {conversion_symbol}")
+                live_fx_rates[conversion_symbol] = opens[bar.open_time_utc]
 
             # Advance causal MTF cursors strictly <= current bar close
             mtf_snapshot: dict[tuple[str, Timeframe], tuple[Bar, ...]] = {}

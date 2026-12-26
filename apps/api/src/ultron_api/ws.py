@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections import defaultdict
 from threading import Lock
 from typing import Any
@@ -44,7 +45,8 @@ class WebSocketHub:
         }
 
     async def connect(self, channel: str, websocket: WebSocket) -> None:
-        await websocket.accept()
+        protocols = websocket.scope.get("subprotocols", [])
+        await websocket.accept(subprotocol="ultron-auth" if "ultron-auth" in protocols else None)
         with self._lock:
             self._connections[channel].add(websocket)
         hello = self.build_envelope(
@@ -90,6 +92,9 @@ def _extract_ws_token(websocket: WebSocket) -> str | None:
         tok = auth_header[7:].strip()
         if tok:
             return tok
+    protocols = websocket.scope.get("subprotocols", [])
+    if len(protocols) == 2 and protocols[0] == "ultron-auth":
+        return str(protocols[1])
     cookie_tok = websocket.cookies.get("ultron_session")
     if cookie_tok:
         return cookie_tok.strip()
@@ -100,10 +105,15 @@ def _extract_ws_token(websocket: WebSocket) -> str | None:
 
 
 def _authenticate_ws(websocket: WebSocket) -> bool:
+    state = websocket.app.state.ultron
+    if state.local_desktop_access:
+        return True
     token = _extract_ws_token(websocket)
     if not token:
-        return False
-    state = websocket.app.state.ultron
+        return (
+            os.getenv("ULTRON_AUTH_BYPASS", "false").lower() == "true"
+            and state.settings.ultron_env.lower() in ("development", "dev", "test")
+        )
     try:
         claims = verify_session_token(token, secret_key=state.settings.jwt_secret)
     except AuthorizationError:

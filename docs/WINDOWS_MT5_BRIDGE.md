@@ -2,7 +2,24 @@
 
 Because the official `MetaTrader5` Python package and terminal run natively on **Windows only**, ULTRON separates MT5 terminal access from Core via an authenticated HTTP bridge (`packages/execution/src/ultron_execution/mt5_bridge/`) when Core runs on Linux or inside Docker containers.
 
-> **Current Local Status:** `BLOCKED` / `OFFLINE` (`ULTRON_MT5_ENABLE=false` and `MT5_BRIDGE_URL`, `MT5_BRIDGE_TOKEN`, `MT5_BRIDGE_HMAC_SECRET` are blank in `.env.example`). Both direct Windows MT5 and bridge modes are fully implemented and unit-tested with protocol doubles.
+## Read-only demo history for research
+
+Use the history-only application for the first Windows test. The execution service described below exposes order routes and is unnecessary for data collection.
+
+On a Windows host with the repository's Python 3.12 development environment active, install the official MetaTrader5 Python package. Connect the terminal to a demo account, keep algorithmic trading disabled, and make EURUSD visible in Market Watch. Run from the repository root.
+
+```powershell
+python -m pip install MetaTrader5
+python scripts/export_mt5_demo.py EURUSD EURUSD_demo_H1.csv
+```
+
+The helper creates temporary credentials, starts a local bridge on a randomly assigned loopback port, requests 500 H1 bars, runs the research screen and closes the bridge. No inbound firewall rule is needed. It refuses to overwrite an existing export. Leave the terminal on the same account during the export. Share only the resulting market-data CSV if permitted by your data licence. Keep credentials local.
+
+The dedicated app exposes only `POST /bridge/v1/demo/history`. It authenticates the request with the existing bridge protocol, checks the terminal account before and after copying rates, and starts at position 1 to exclude the forming candle. It converts spread points to pips using the terminal point and ULTRON instrument specification. The output uses REPLAY provenance. Broker suffixes and live tick streaming are outside this workflow. The demo path has been tested with a terminal double. A Windows terminal run is still required.
+
+For an existing privately hosted HTTPS deployment of this dedicated app, set `MT5_BRIDGE_URL` to its origin and supply the bridge token and HMAC secret through the local secret manager. Then run `python scripts/desk_review.py --mt5-demo-symbol EURUSD`. The Windows backend requires `ULTRON_MT5_ENABLE=true` in its own process. Leave live automatic execution disabled.
+
+See [the operational review](OPERATIONAL_REVIEW.md) for validation limits.
 
 ---
 

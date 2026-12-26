@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from typing import Annotated
 
@@ -69,6 +70,7 @@ class AppState:
         lab: LabRunner | None = None,
         lab_use_subprocess: bool = True,
     ) -> None:
+        self.local_desktop_access = False
         self.settings = settings or get_settings()
         self.storage = storage or build_storage_engines(self.settings)
         self.storage.create_all_tables()
@@ -126,12 +128,39 @@ def _extract_token(request: Request) -> str | None:
     return None
 
 
+def _is_local_auth_bypass(state: AppState) -> bool:
+    return (
+        os.getenv("ULTRON_AUTH_BYPASS", "false").lower() == "true"
+        and state.settings.ultron_env.lower() in ("development", "dev", "test")
+    )
+
+
 def get_current_claims(
     request: Request,
     state: Annotated[AppState, Depends(get_app_state)],
 ) -> SessionClaims:
+    if state.local_desktop_access:
+        now_ts = int(now_utc().timestamp())
+        return SessionClaims(
+            sub="usr-admin",
+            username="local-desktop",
+            role=UserRole.ADMIN,
+            jti="local-desktop-access",
+            iat=now_ts,
+            exp=now_ts + 86400,
+        )
     token = _extract_token(request)
     if not token:
+        if _is_local_auth_bypass(state):
+            now_ts = int(now_utc().timestamp())
+            return SessionClaims(
+                sub="usr-admin",
+                username="admin",
+                role=UserRole.ADMIN,
+                jti="local-dev-bypass",
+                iat=now_ts,
+                exp=now_ts + 86400,
+            )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing authentication token",

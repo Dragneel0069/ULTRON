@@ -2,15 +2,11 @@ import type { WsEnvelope } from '../types/ultron';
 
 export type WsChannel = 'market' | 'signals' | 'orders' | 'system';
 
-export function resolveWsUrl(channel: WsChannel, token?: string | null): string {
+export function resolveWsUrl(channel: WsChannel): string {
   const configured = import.meta.env.VITE_WS_BASE_URL;
   const base = configured
     ? `${configured.replace(/\/+$/, '')}/ws/${channel}`
     : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/${channel}`;
-  if (token) {
-    const sep = base.includes('?') ? '&' : '?';
-    return `${base}${sep}token=${encodeURIComponent(token)}`;
-  }
   return base;
 }
 
@@ -32,7 +28,7 @@ export class UltronWsSubscriber {
       if (this.closed || typeof WebSocket === 'undefined') return;
       try {
         const token = getToken?.() ?? null;
-        const ws = new WebSocket(resolveWsUrl(channel, token));
+        const ws = new WebSocket(resolveWsUrl(channel), token ? ['ultron-auth', token] : []);
         this.sockets.set(channel, ws);
 
         ws.onopen = () => {
