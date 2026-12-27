@@ -50,6 +50,7 @@ from ultron_common.schemas import (
     VolatilityState,
 )
 from ultron_common.time_utils import classify_market_session, ensure_utc, now_utc
+from ultron_core.broker_connection import BrokerConnectionService
 from ultron_core.history import risk_history
 from ultron_core.mode_machine import LivePreconditionSnapshot, OperatingModeStateMachine
 from ultron_execution import (
@@ -171,6 +172,7 @@ class CoreRuntime:
         account_id: str = "paper-usd-001",
     ) -> None:
         self.settings = settings or get_settings()
+        self.account_id = account_id
         self.storage = storage or build_storage_engines(self.settings)
         self.storage.create_all_tables()
         self.universe = universe or default_universe()
@@ -252,6 +254,7 @@ class CoreRuntime:
         self._last_bars_cache: dict[tuple[str, Timeframe], list[Bar]] = {}
         self._last_regimes: dict[str, RegimeState] = {}
         self._last_arbitration: ArbitrationBatchResult | None = None
+        self.broker_connection_service = BrokerConnectionService(self)
 
     @property
     def is_running(self) -> bool:
@@ -293,6 +296,19 @@ class CoreRuntime:
             row.operating_mode = self.mode_machine.current_mode.value
             row.updated_at_utc = now_utc()
         return row
+
+    def set_broker(self, broker: BrokerAdapter) -> None:
+        """Swap the active broker adapter across CoreRuntime, ExecutionEngine, and ReconcileService."""
+        with self._lock:
+            self.broker = broker
+            self.execution_engine.broker = broker
+            self.execution_engine.reconcile_service.broker = broker
+            try:
+                acct = broker.get_account()
+            except Exception:
+                return
+            with self.storage.core_session() as session:
+                self._ensure_broker_account_row(session, acct)
 
     def startup(self, *, install_signals: bool = False) -> StartupRecoveryReport:
         """Perform startup order recovery and manifest inspection before processing bars."""

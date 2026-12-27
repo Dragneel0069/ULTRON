@@ -7,7 +7,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from conftest import ULTRON_ROOT, assert_ultron_imports_in_workspace
+from tests.conftest import ULTRON_ROOT, assert_ultron_imports_in_workspace
 
 STDLIB_MODULES: frozenset[str] = frozenset(sys.stdlib_module_names) | {"__future__"}
 
