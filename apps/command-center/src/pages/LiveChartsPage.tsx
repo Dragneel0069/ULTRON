@@ -11,8 +11,10 @@ import {
   type Bar,
   type DataFeedState,
   type MarketStructureSnapshot,
+  type Mt5BrokerSpec,
   type Mt5ChartQuote,
   type Mt5MarketWatch,
+  type Mt5Terminal,
   type Timeframe,
 } from '../types/ultron';
 import { formatPrice } from '../utils/format';
@@ -40,6 +42,10 @@ export const LiveChartsPage: React.FC = () => {
     localDesktop && operatingMode !== 'HISTORICAL_REPLAY' ? 'MT5_DEMO' : 'WORKSPACE'
   );
   const [watch, setWatch] = useState<Mt5MarketWatch | null>(null);
+  const [terminals, setTerminals] = useState<Mt5Terminal[]>([]);
+  const [terminalId, setTerminalId] = useState('');
+  const [chosenVariant, setChosenVariant] = useState<Record<string, string>>({});
+  const [brokerSpec, setBrokerSpec] = useState<Mt5BrokerSpec | null>(null);
   const [quote, setQuote] = useState<Mt5ChartQuote | null>(null);
   const requestId = useRef(0);
   const useMt5 = source === 'MT5_DEMO';
@@ -51,7 +57,10 @@ export const LiveChartsPage: React.FC = () => {
     setError(null);
     try {
       if (useMt5) {
-        const currentWatch = await apiClient.getMt5MarketWatch();
+        const available = await apiClient.getMt5Terminals();
+        if (id !== requestId.current) return;
+        setTerminals(available);
+        const currentWatch = await apiClient.getMt5MarketWatch(terminalId || undefined);
         if (id !== requestId.current) return;
         setWatch(currentWatch);
         const symbol = currentWatch.symbols.includes(selectedSymbol)
@@ -61,6 +70,7 @@ export const LiveChartsPage: React.FC = () => {
           setBars([]);
           setStructure(null);
           setQuote(null);
+          setBrokerSpec(null);
           setFeedState('OFFLINE');
           return;
         }
@@ -68,12 +78,24 @@ export const LiveChartsPage: React.FC = () => {
           setSelectedSymbol(symbol);
           return;
         }
-        const result = await apiClient.getMt5Chart(symbol, selectedTimeframe);
+        const variants = currentWatch.variants[symbol] ?? [];
+        const remembered = chosenVariant[`${currentWatch.terminal_id}:${symbol}`];
+        const variant = remembered && variants.includes(remembered) ? remembered : currentWatch.defaults[symbol];
+        if (!variant) {
+          setBars([]);
+          setStructure(null);
+          setQuote(null);
+          setBrokerSpec(null);
+          setFeedState('OFFLINE');
+          return;
+        }
+        const result = await apiClient.getMt5Chart(symbol, selectedTimeframe, currentWatch.terminal_id, variant, currentWatch.connection_id);
         if (id !== requestId.current) return;
         setBars((previous) => JSON.stringify(previous) === JSON.stringify(result.bars) ? previous : result.bars);
         setFeedState(result.feed_state);
         setStructure((previous) => JSON.stringify(previous) === JSON.stringify(result.market_structure) ? previous : result.market_structure);
         setQuote(result.quote);
+        setBrokerSpec(result.broker_spec);
       } else {
         const [barsRes, intelRes] = await Promise.all([
           apiClient.getBars(selectedSymbol, selectedTimeframe, 300),
@@ -84,6 +106,7 @@ export const LiveChartsPage: React.FC = () => {
         setFeedState(barsRes.feed_state ?? 'OFFLINE');
         setStructure(intelRes?.market_structure ?? null);
         setQuote(null);
+        setBrokerSpec(null);
       }
     } catch (err) {
       if (id !== requestId.current) return;
@@ -91,6 +114,8 @@ export const LiveChartsPage: React.FC = () => {
       setBars([]);
       setStructure(null);
       setQuote(null);
+      setBrokerSpec(null);
+      setWatch(null);
       setFeedState('OFFLINE');
       setError({
         message: err instanceof Error ? err.message : 'Unable to fetch market bars',
@@ -100,7 +125,7 @@ export const LiveChartsPage: React.FC = () => {
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [selectedSymbol, selectedTimeframe, setSelectedSymbol, useMt5]);
+  }, [selectedSymbol, selectedTimeframe, setSelectedSymbol, useMt5, terminalId, chosenVariant]);
 
   useEffect(() => {
     void loadChart();
@@ -123,6 +148,11 @@ export const LiveChartsPage: React.FC = () => {
     }
   };
 
+  const variants = watch?.variants[selectedSymbol] ?? [];
+  const variantKey = watch ? `${watch.terminal_id}:${selectedSymbol}` : '';
+  const selectedVariant = variants.includes(chosenVariant[variantKey])
+    ? chosenVariant[variantKey]
+    : watch?.defaults[selectedSymbol] ?? '';
   const latestBar = bars.length > 0 ? bars[bars.length - 1] : null;
 
   return (
@@ -147,6 +177,15 @@ export const LiveChartsPage: React.FC = () => {
               <option value="WORKSPACE">Workspace / replay</option>
             </select>
           )}
+          {useMt5 && (terminals.length > 1 || terminalId) && (
+            <select aria-label="MT5 terminal" value={terminalId}
+              onChange={(e) => setTerminalId(e.target.value)}
+              className="bg-[#111827] border border-[#1F2937] rounded px-2.5 py-1.5 text-xs">
+              <option value="">Auto-detect demo terminal</option>
+              {terminalId && !terminals.some((item) => item.id === terminalId) && <option value={terminalId}>Selected terminal unavailable</option>}
+              {terminals.map((item) => <option key={item.id} value={item.id} disabled={item.ambiguous}>{item.label}{item.ambiguous ? ' (duplicate)' : ''}</option>)}
+            </select>
+          )}
           <select
             aria-label="Select symbol"
             data-testid="chart-symbol-select"
@@ -161,6 +200,14 @@ export const LiveChartsPage: React.FC = () => {
             ))}
           </select>
 
+          {useMt5 && variants.length > 1 && (
+            <select aria-label="Broker symbol" value={selectedVariant}
+              onChange={(e) => setChosenVariant((previous) => ({ ...previous, [variantKey]: e.target.value }))}
+              className="bg-[#111827] border border-[#1F2937] rounded px-2.5 py-1.5 text-xs">
+              <option value="">Select broker symbol</option>
+              {variants.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          )}
           <select
             aria-label="Select timeframe"
             data-testid="chart-timeframe-select"
@@ -218,14 +265,19 @@ export const LiveChartsPage: React.FC = () => {
           </p>
           <p>Closed broker candles, refreshed every 15 seconds. Trading remains in the configured Core mode.</p>
           {watch && !error && (
-            <p>{watch.symbols.length} supported instruments · Updated {formatTimestamp(watch.checked_at_utc, timezone)}</p>
+            <p>{watch.server} · {watch.symbols.length} supported instruments · Updated {formatTimestamp(watch.checked_at_utc, timezone)}</p>
           )}
           {watch && watch.excluded.length > 0 && (
             <p className="text-amber-300">Outside ULTRON's Forex &amp; Gold universe: {watch.excluded.join(', ')}</p>
           )}
+          {watch && variants.length > 1 && !selectedVariant && <p className="text-amber-300">Select the intended broker symbol variant.</p>}
+          {brokerSpec && (
+            <p>Broker instrument: {brokerSpec.broker_symbol} · {brokerSpec.digits} decimals ·
+              Contract {brokerSpec.contract_size ?? 'unavailable'} · Lot step {brokerSpec.volume_step ?? 'unavailable'}</p>
+          )}
           {quote && (
             <p className="font-mono">
-              Last MT5 tick · Bid {formatPrice(quote.bid, selectedSymbol)} · Ask {formatPrice(quote.ask, selectedSymbol)}
+              Last MT5 tick · Bid {brokerSpec ? quote.bid.toFixed(brokerSpec.digits) : formatPrice(quote.bid, selectedSymbol)} · Ask {brokerSpec ? quote.ask.toFixed(brokerSpec.digits) : formatPrice(quote.ask, selectedSymbol)}
               {' · '}{formatTimestamp(quote.ts_utc, timezone)}
               {quote.age_seconds > 60 ? ' · Stale / last available quote' : ''}
             </p>
@@ -275,6 +327,7 @@ export const LiveChartsPage: React.FC = () => {
       {!loading && !error && bars.length > 0 && (
         <CandlestickChart
           symbol={selectedSymbol}
+          precision={brokerSpec?.digits}
           bars={bars}
           structure={structure}
           showStructureOverlays={showOverlays}

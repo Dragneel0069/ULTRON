@@ -17,12 +17,13 @@ from ultron_execution.mt5_bridge.demo_history import (
 
 
 def test_mt5_demo_read_only(monkeypatch):
+    from contextlib import contextmanager
     from types import SimpleNamespace
 
     import httpx
     from fastapi.testclient import TestClient
 
-    from ultron_execution.mt5_bridge.bridge_server import LocalWindowsMT5Backend
+    from ultron_execution.mt5_bridge import demo_history as history_module
 
     monkeypatch.setenv("MT5_BRIDGE_URL", "https://testserver")
     monkeypatch.setenv("MT5_BRIDGE_TOKEN", "test-only")
@@ -40,10 +41,17 @@ def test_mt5_demo_read_only(monkeypatch):
         TIMEFRAME_H1=60,
         account_info=lambda: account,
         terminal_info=lambda: SimpleNamespace(connected=True),
-        symbol_info=lambda _: SimpleNamespace(visible=True, point=0.00001),
+        symbols_get=lambda: [SimpleNamespace(
+            name="EURUSD", visible=True, point=0.00001, currency_base="EUR",
+            currency_profit="USD", trade_calc_mode=0,
+        )],
         copy_rates_from_pos=rates,
     )
-    monkeypatch.setattr(LocalWindowsMT5Backend, "_client", lambda self: terminal)
+    @contextmanager
+    def mock_terminal(_terminal_id=None):
+        yield terminal, SimpleNamespace(terminal_id="test-demo")
+
+    monkeypatch.setattr(history_module, "demo_terminal", mock_terminal)
     with TestClient(create_demo_app()) as client:
         monkeypatch.setattr(httpx, "post", client.post)
         bars = demo_history("EURUSD")

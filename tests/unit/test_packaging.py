@@ -13,4 +13,8 @@ def test_fallback_metadata_preserves_optional_dependencies():
     assert set(metadata.get_all("Provides-Extra")) == set(project["optional-dependencies"])
     for extra, dependencies in project["optional-dependencies"].items():
         for dependency in dependencies:
-            assert f'{dependency}; extra == "{extra}"' in metadata.get_all("Requires-Dist")
+            requirement, separator, marker = dependency.partition(";")
+            condition = f'extra == "{extra}"'
+            if separator:
+                condition = f"({marker.strip()}) and {condition}"
+            assert f"{requirement.strip()}; {condition}" in metadata.get_all("Requires-Dist")

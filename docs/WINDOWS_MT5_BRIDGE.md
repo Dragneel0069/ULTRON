@@ -82,3 +82,26 @@ All routes under `/bridge/v1` require triple-header verification (`MT5BridgeServ
 - **15-Second Heartbeat TTL:** If `POST /bridge/v1/orders` arrives when `now_utc() - last_heartbeat_utc > 15.0s`, the bridge immediately rejects the order with HTTP `503 Service Unavailable`.
 - **Unconfigured Fallback (`UnconfiguredMT5Backend`):** If `ULTRON_MT5_ENABLE != "true"`, `bridge_server.py` mounts `UnconfiguredMT5Backend`, returning `AdapterStatus.OFFLINE` on heartbeats and `OrderStatus.BROKER_REJECTED` on orders.
 - **Idempotency Preservation:** `MT5BridgeService.submit_order_idempotent()` caches responses by `client_order_id` and checks active MT5 orders by `comment == client_order_id[:31]` before calling `order_send()`, preventing duplicate fills on transient bridge retries.
+
+
+## Local Windows desktop discovery (read-only)
+
+The desktop entry point prepares the application through `START_ULTRON.vbs`.
+It discovers only running MT5 executable paths and verifies the selected
+terminal and demo account before and after each read. The chart's account
+binding is opaque and expires on a desktop restart; a changed connection
+requires a refreshed Market Watch. Where several terminal installations are
+running, select the desired terminal if automatic detection is ambiguous.
+
+FX/gold mapping uses each broker's currency-base/profit fields, contract type,
+custom-symbol and expiration flags. Exact configured names are preferred.
+A unique metadata-verified suffix, prefix or alias is accepted automatically.
+If multiple compatible non-exact names exist, select the intended variant.
+Broker price precision, point, tick size, contract size and volume bounds are
+displayed for diagnostics. The desktop does not alter the approved universe,
+persist broker credentials, open a new account, or configure live execution.
+
+The separate historical bridge uses the same demo discovery and mapping.
+Historical research remains gated by dataset completeness, cost models and
+currency conversion evidence. The broker execution adapter is not enabled by
+this setup.

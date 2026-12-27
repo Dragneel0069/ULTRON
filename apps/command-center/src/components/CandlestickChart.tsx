@@ -14,6 +14,7 @@ import { formatChartTime } from '../utils/timezone';
 
 interface CandlestickChartProps {
   symbol: string;
+  precision?: number;
   bars: Bar[];
   structure?: MarketStructureSnapshot | null;
   showStructureOverlays?: boolean;
@@ -23,6 +24,7 @@ interface CandlestickChartProps {
 
 export const CandlestickChart: React.FC<CandlestickChartProps> = ({
   symbol,
+  precision: brokerPrecision,
   bars,
   structure,
   showStructureOverlays = true,
@@ -80,7 +82,7 @@ export const CandlestickChart: React.FC<CandlestickChartProps> = ({
         },
       });
 
-      const precision = symbol.startsWith('XAU') ? 2 : symbol.includes('JPY') ? 3 : 5;
+      const precision = brokerPrecision ?? (symbol.startsWith('XAU') ? 2 : symbol.includes('JPY') ? 3 : 5);
       const candleSeries = chart.addCandlestickSeries({
         upColor: '#10B981',
         downColor: '#F43F5E',
@@ -194,7 +196,7 @@ export const CandlestickChart: React.FC<CandlestickChartProps> = ({
       observer?.disconnect();
       chart?.remove();
     };
-  }, [bars, height, showStructureOverlays, structure, symbol, timezone]);
+  }, [bars, height, showStructureOverlays, structure, symbol, timezone, brokerPrecision]);
 
   const overlayCount =
     showStructureOverlays && structure

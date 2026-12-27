@@ -9,10 +9,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from scripts.launch_desktop import INSTALLATION_ID
 from ultron_api.main import app
 from ultron_common.enums import Timeframe
 from ultron_common.schemas import Bar
 from ultron_execution.mt5_bridge.demo_market import chart_history, market_watch
+from ultron_execution.mt5_bridge.demo_terminal import terminal_choices
 from ultron_intelligence import analyze_market_structure
 
 DIST = Path(__file__).resolve().parents[1] / "apps" / "command-center" / "dist"
@@ -62,12 +64,17 @@ app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="desktop_asset
 
 @app.get("/desktop-ready", include_in_schema=False)
 def desktop_ready() -> dict[str, str]:
-    return {"service": "ultron-desktop"}
+    return {"service": "ultron-desktop", "installation_id": INSTALLATION_ID}
 
 
 @app.get("/api/v1/desktop/mt5/market-watch", include_in_schema=False)
-def desktop_market_watch() -> dict:
-    return market_watch()
+def desktop_market_watch(terminal_id: str | None = None) -> dict:
+    return market_watch(terminal_id)
+
+
+@app.get("/api/v1/desktop/mt5/terminals", include_in_schema=False)
+def desktop_terminals() -> dict:
+    return {"terminals": terminal_choices()}
 
 
 @app.get("/api/v1/desktop/mt5/chart", include_in_schema=False)
@@ -75,8 +82,11 @@ def desktop_mt5_chart(
     symbol: str,
     timeframe: Timeframe = Timeframe.H1,
     count: int = Query(default=300, ge=20, le=1000),
+    terminal_id: str | None = None,
+    broker_symbol: str | None = None,
+    connection_id: str | None = None,
 ) -> dict:
-    data = chart_history(symbol, timeframe, count)
+    data = chart_history(symbol, timeframe, count, terminal_id, broker_symbol, connection_id)
     bars = [Bar.model_validate(row) for row in data["bars"]]
     try:
         data["market_structure"] = analyze_market_structure(bars).model_dump(mode="json")

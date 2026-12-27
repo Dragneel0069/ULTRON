@@ -6,6 +6,32 @@
 
 ---
 
+## Windows desktop quick start
+
+Download or clone the repository, extract it to a writable folder, and open
+`START_ULTRON.vbs`. The first launch prepares the Python environment, installs
+the official MT5 Python integration and application dependencies, installs or
+reuses Node.js 24, builds both workspaces into one browser app, and initializes
+the local SQLite databases. Subsequent launches reuse installed dependencies
+and the built application. The launcher opens the browser on a free loopback port, preferring 8010. An internet connection is needed for first-time
+downloads; supported systems are 64-bit Windows with an MT5 demo terminal.
+If Python 3.12 x64 is missing, Windows App Installer (`winget`) installs it
+automatically when available.
+
+Open the broker's MT5 terminal and connect its demo account. Under Live Charts,
+select MT5 demo. ULTRON discovers running terminals, identifies the connected
+demo, and maps visible supported instruments using broker currency and contract
+metadata. When more than one demo terminal or instrument variant is available,
+select the intended option in the chart. No broker credentials are entered into
+ULTRON. Ambiguous or unsupported instruments remain blocked until resolved.
+
+Chart history and displayed contract specifications are read-only, with
+timestamped last quotes and automatic reconnect polling. The deterministic
+risk engine, paper execution, independent research validation, and live
+deployment locks remain separate. Setup and startup logs are written to
+`logs/bootstrap.log` and `logs/desktop.log`. Full broker and operational
+validation is still required before any real execution.
+
 ## Key Architectural Pillars
 
 1. **Dual-App Isolation (`apps/core` vs `apps/lab`)**:

@@ -79,3 +79,19 @@ reapply the archive. The existing local edits were preserved.
 
 Launch START_ULTRON.vbs for no console or use the Desktop shortcut. Both use the unified desktop at
 http://127.0.0.1:8010. Logs: logs/desktop.log. See docs/OPERATIONAL_REVIEW.md.
+
+
+## Windows plug-and-play continuation
+
+START_ULTRON.vbs now bootstraps the local Windows environment and opens the
+unified desktop. First use downloads missing Python 3.12 x64 (through Windows
+App Installer when available), Node 24, and locked frontend dependencies.
+The launcher initializes local databases only when needed and reuses an
+existing healthy instance. Live automatic execution remains disabled.
+
+Running MT5 terminals are discovered before connecting. A unique connected
+demo can be selected automatically; multiple candidates can be selected in
+Live Charts. Symbol variants are validated from broker contract metadata,
+preserving the closed universe and keeping the connection read-only. The
+latest quote time, broker symbol and observed contract specifications are
+visible. Chart polling reconnects after temporary terminal outages.

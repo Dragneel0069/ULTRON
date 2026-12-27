@@ -17,7 +17,9 @@ from ultron_common.time_utils import (
     is_gold_daily_break,
     now_utc,
 )
-from ultron_execution.mt5_bridge.bridge_server import LocalWindowsMT5Backend, MT5BridgeService
+from ultron_execution.mt5_bridge.bridge_server import MT5BridgeService
+from ultron_execution.mt5_bridge.demo_symbols import resolve_symbol
+from ultron_execution.mt5_bridge.demo_terminal import demo_login, demo_terminal
 from ultron_execution.mt5_bridge.protocol import compute_hmac_signature
 from ultron_universe import default_universe
 
@@ -27,13 +29,8 @@ PATH = "/bridge/v1/demo/history"
 class HistoryRequest(BaseModel):
     symbol: str
     count: int = Field(default=500, ge=1, le=5000)
-
-
-def _demo_login(terminal: Any) -> tuple[str, int]:
-    account = terminal.account_info()
-    if account is None or account.trade_mode != terminal.ACCOUNT_TRADE_MODE_DEMO:
-        raise HTTPException(403, "MT5 demo account required")
-    return str(account.server), int(account.login)
+    terminal_id: str | None = None
+    broker_symbol: str | None = None
 
 
 def _missing_open_slots(
@@ -102,10 +99,10 @@ def _repair_gap_rows(
 
 def _read(terminal: Any, query: HistoryRequest) -> list[Bar]:
     spec = default_universe().get(query.symbol)
-    login = _demo_login(terminal)
-    symbol = spec.broker_symbol("mt5")
-    info = terminal.symbol_info(symbol)
-    if not terminal.terminal_info().connected or not info or not info.visible:
+    login = demo_login(terminal)
+    info = resolve_symbol(terminal, spec, query.broker_symbol)
+    symbol = str(info.name)
+    if not terminal.terminal_info().connected:
         raise HTTPException(503, "Connect MT5 demo and enable the symbol in Market Watch")
     point = float(info.point)
     if not math.isfinite(point) or point <= 0:
@@ -115,7 +112,7 @@ def _read(terminal: Any, query: HistoryRequest) -> list[Bar]:
     def fetch(count: int) -> list[dict[str, Any]]:
         # Position zero is the current candle, which may still change.
         rates = terminal.copy_rates_from_pos(symbol, terminal.TIMEFRAME_H1, 1, count)
-        if rates is None or not len(rates) or _demo_login(terminal) != login:
+        if rates is None or not len(rates) or demo_login(terminal) != login:
             raise HTTPException(503, "History unavailable or terminal account changed")
         rows, gap_filled = _repair_gap_rows(
             terminal, symbol, terminal.TIMEFRAME_H1, rates, is_gold=is_gold
@@ -156,7 +153,7 @@ def _read(terminal: Any, query: HistoryRequest) -> list[Bar]:
                 feed_state=DataFeedState.REPLAY,
             )
         )
-    if _demo_login(terminal) != login or not terminal.terminal_info().connected:
+    if demo_login(terminal) != login or not terminal.terminal_info().connected:
         raise HTTPException(503, "Terminal disconnected or account changed during history read")
     return bars
 
@@ -164,8 +161,7 @@ def _read(terminal: Any, query: HistoryRequest) -> list[Bar]:
 def create_demo_app() -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     auth = MT5BridgeService()
-    backend = LocalWindowsMT5Backend()
-    expected_login: tuple[str, int] | None = None
+    expected_login: tuple[str, str, int] | None = None
 
     @app.post(PATH)
     async def history(query: HistoryRequest, request: Request) -> list[Bar]:
@@ -179,13 +175,13 @@ def create_demo_app() -> FastAPI:
             body_bytes=await request.body(),
         )
         try:
-            terminal = backend._client()
-            login = _demo_login(terminal)
-            if expected_login is None:
-                expected_login = login
-            elif expected_login != login:
-                raise HTTPException(403, "MT5 demo account changed during bridge session")
-            return _read(terminal, query)
+            with demo_terminal(query.terminal_id) as (terminal, candidate):
+                login = (candidate.terminal_id, *demo_login(terminal))
+                if expected_login is None:
+                    expected_login = login
+                elif expected_login != login:
+                    raise HTTPException(403, "MT5 demo account changed during bridge session")
+                return _read(terminal, query)
         except HTTPException:
             raise
         except Exception as exc:
@@ -194,7 +190,10 @@ def create_demo_app() -> FastAPI:
     return app
 
 
-def demo_history(symbol: str, count: int = 500) -> list[Bar]:
+def demo_history(
+    symbol: str, count: int = 500, *,
+    terminal_id: str | None = None, broker_symbol: str | None = None,
+) -> list[Bar]:
     import httpx
 
     base = os.environ.get("MT5_BRIDGE_URL", "").rstrip("/")
@@ -216,7 +215,9 @@ def demo_history(symbol: str, count: int = 500) -> list[Bar]:
     ):
         raise ValueError("Remote MT5 bridges require HTTPS")
     canonical = default_universe().get(symbol).canonical_symbol
-    body = HistoryRequest(symbol=canonical, count=count).model_dump_json().encode()
+    body = HistoryRequest(
+        symbol=canonical, count=count, terminal_id=terminal_id, broker_symbol=broker_symbol
+    ).model_dump_json().encode()
     timestamp = now_utc().isoformat()
     signature = compute_hmac_signature(
         secret=secret, method="POST", path=PATH, timestamp_iso=timestamp, body_bytes=body

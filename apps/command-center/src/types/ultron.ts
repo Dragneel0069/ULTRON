@@ -213,9 +213,20 @@ export interface LiquiditySweep {
   reclaimed: boolean;
 }
 
+export interface Mt5Terminal {
+  id: string;
+  label: string;
+  ambiguous: boolean;
+}
+
 export interface Mt5MarketWatch {
   connected: boolean;
   source: 'MT5_DEMO';
+  terminal_id: string;
+  connection_id: string;
+  server: string;
+  variants: Record<string, string[]>;
+  defaults: Record<string, string | null>;
   symbols: string[];
   excluded: string[];
   checked_at_utc: string;
@@ -228,11 +239,27 @@ export interface Mt5ChartQuote {
   age_seconds: number;
 }
 
+export interface Mt5BrokerSpec {
+  broker_symbol: string;
+  digits: number;
+  point: number | null;
+  tick_size: number | null;
+  contract_size: number | null;
+  volume_min: number | null;
+  volume_max: number | null;
+  volume_step: number | null;
+  swap_long: number | null;
+  swap_short: number | null;
+  swap_mode: number | null;
+}
+
 export interface Mt5ChartResponse {
   symbol: string;
   timeframe: Timeframe;
   feed_state: DataFeedState;
   source: 'MT5_DEMO';
+  terminal_id: string;
+  broker_spec: Mt5BrokerSpec;
   bars: Bar[];
   quote: Mt5ChartQuote | null;
   market_structure: MarketStructureSnapshot | null;

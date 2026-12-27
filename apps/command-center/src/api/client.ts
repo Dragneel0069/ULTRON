@@ -20,6 +20,7 @@ import type {
   MarketStructureSnapshot,
   Mt5ChartResponse,
   Mt5MarketWatch,
+  Mt5Terminal,
   OperatingMode,
   OrderRecord,
   OrderStatus,
@@ -201,12 +202,21 @@ export class UltronApiClient {
     return this.request(`/api/v1/market/bars?${qs.toString()}`);
   }
 
-  getMt5MarketWatch(): Promise<Mt5MarketWatch> {
-    return this.request('/api/v1/desktop/mt5/market-watch');
+  async getMt5Terminals(): Promise<Mt5Terminal[]> {
+    const response = await this.request<{ terminals: Mt5Terminal[] }>('/api/v1/desktop/mt5/terminals');
+    return response.terminals;
   }
 
-  getMt5Chart(symbol: string, timeframe: Timeframe): Promise<Mt5ChartResponse> {
+  getMt5MarketWatch(terminalId?: string): Promise<Mt5MarketWatch> {
+    const qs = terminalId ? `?terminal_id=${encodeURIComponent(terminalId)}` : '';
+    return this.request(`/api/v1/desktop/mt5/market-watch${qs}`);
+  }
+
+  getMt5Chart(symbol: string, timeframe: Timeframe, terminalId?: string, brokerSymbol?: string, connectionId?: string): Promise<Mt5ChartResponse> {
     const qs = new URLSearchParams({ symbol, timeframe, count: '300' });
+    if (terminalId) qs.set('terminal_id', terminalId);
+    if (brokerSymbol) qs.set('broker_symbol', brokerSymbol);
+    if (connectionId) qs.set('connection_id', connectionId);
     return this.request(`/api/v1/desktop/mt5/chart?${qs.toString()}`);
   }
 
