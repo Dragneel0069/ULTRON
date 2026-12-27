@@ -3,7 +3,9 @@
 from ultron_api.routes.agents import router as agents_router
 from ultron_api.routes.auth import router as auth_router
 from ultron_api.routes.backtests import router as backtests_router
+from ultron_api.routes.broker import router as broker_router
 from ultron_api.routes.calendar import router as calendar_router
+from ultron_api.routes.downloads import router as downloads_router
 from ultron_api.routes.experiments import router as experiments_router
 from ultron_api.routes.health import metrics_router
 from ultron_api.routes.health import router as health_router
@@ -25,6 +27,8 @@ ALL_API_ROUTERS = (
     auth_router,
     health_router,
     metrics_router,
+    broker_router,
+    downloads_router,
     market_router,
     intelligence_router,
     agents_router,

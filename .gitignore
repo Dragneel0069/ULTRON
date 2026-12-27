@@ -46,3 +46,11 @@ Thumbs.db
 
 # Windows desktop bootstrap state and portable prerequisites
 .ultron-runtime/
+
+# Android
+apps/android/.gradle/
+apps/android/**/build/
+apps/android/local.properties
+*.keystore
+*.jks
+
